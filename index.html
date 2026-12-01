@@ -197,11 +197,33 @@
   .mk .num{position:absolute;left:-7px;top:-7px;min-width:18px;height:18px;border-radius:9px;background:var(--key);color:#fff;
     font:700 11px/18px var(--serif);text-align:center;border:1.5px solid #FFFAF0;padding:0 3px}
   .visit{font-size:11.5px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--base);color:var(--ink2)}
+  body:not(.dev) .devOnly{display:none!important}
+  #intro{position:fixed;inset:0;z-index:50;background:rgba(31,42,46,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+  #intro .card{background:var(--base);border-radius:14px;max-width:360px;width:100%;padding:18px 18px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);color:var(--ink)}
+  #intro h2{font:700 18px/1.4 var(--serif);color:var(--key);margin:0 0 4px}
+  #intro p.lead{font-size:13px;color:var(--ink2);margin:0 0 10px;line-height:1.6}
+  #intro ol{margin:0 0 12px;padding-left:1.3em;font-size:14px;line-height:1.7}
+  #intro ol li{margin-bottom:4px}
+  #intro button{width:100%;font-size:16px;padding:10px}
   @media (min-width:700px){.panel{left:16px;bottom:16px;top:auto}.body{max-height:70vh}}
 </style>
 </head>
 <body>
 <div id="map"></div>
+
+<div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
+  <div class="card">
+    <h2 id="introTtl">縄文の東京を歩こう</h2>
+    <p class="lead">いま歩いている文京区の坂と谷を、縄文時代の海の高さで色分けした地図です。</p>
+    <ol>
+      <li>青いところは、縄文時代に海や入り江だったあたりの目安です。</li>
+      <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
+      <li>着いたら「行った！」を押すと、制覇の記録になります。</li>
+      <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
+    </ol>
+    <button id="introGo" class="primary">はじめる</button>
+  </div>
+</div>
 
 <div class="panel" id="panel">
   <header>
@@ -255,7 +277,9 @@
     </section>
     <section>
       <details>
-        <summary>表示の設定・位置を直す</summary>
+        <summary>表示の設定・使い方</summary>
+        <div class="btns"><button id="introBtn">使い方をもう一度見る</button></div>
+        <div class="devOnly">
         <div class="btns">
           <button id="editBtn">位置を直すモード</button>
           <button id="hereBtn" disabled>選んだしるしを今いる場所へ</button>
@@ -285,7 +309,8 @@
           <p class="note" id="addMsg">位置を直すモードにすると、下調べ済みの坂が点線の「候補」として地図に出ます。候補をドラッグして坂の場所に置けば確定です。一覧にない坂は、文京区の坂127か所（坂学会の一覧）から選べます。所在地と坂学会のページで目印を確かめてから「地図をタップして置く」を押し、標識のある場所をタップしてください。置いたあともドラッグで動かせます。</p>
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-11-29e</p>
+        </div>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-02a</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2283,7 +2308,20 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-11-29e'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-02a'; };
+  // 作る人向けの道具（位置を直すモードなど）は ?dev=1 で開いたときだけ出す。?dev=0 で戻す。
+  try {
+    const q = new URLSearchParams(location.search).get('dev');
+    if (q === '1') localStorage.setItem('jomon_dev', '1');
+    if (q === '0') localStorage.removeItem('jomon_dev');
+    if (localStorage.getItem('jomon_dev') === '1') document.body.classList.add('dev');
+  } catch (e) {}
+  // はじめて開いた人に、短い使い方を出す
+  const showIntro = () => { $('intro').style.display = 'flex'; };
+  $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} });
+  $('introBtn').addEventListener('click', showIntro);
+  try { if (!localStorage.getItem('jomon_intro_v1')) showIntro(); } catch (e) { showIntro(); }
+
   function startCompass() {
     if (orientOn || orientAsking) return;
     const go = () => {
