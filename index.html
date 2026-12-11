@@ -327,7 +327,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12a</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12b</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2380,7 +2380,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12a'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12b'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -2602,27 +2602,37 @@
   for (const r of allMarkers) if (r.type === '坂') addLineTools(r);
   // 手で引く：坂の下の端から上の端へ、地図を順にタップする
   let drawing = null;
-  function drawShow() { $('drawMsg').textContent = `「${drawing.rec.name}」：坂の下の端から上の端へ、道に沿って順にタップ（${drawing.pts.length}点）`; }
+  function drawShow() {
+    const hs = drawing.hs || [];
+    const tail = hs.length ? '　標高：' + hs.map(h => h == null ? '?' : h.toFixed(1) + 'm').join(' → ') : '';
+    $('drawMsg').textContent = `「${drawing.rec.name}」：坂に沿って端から端へ順にタップ（${drawing.pts.length}点）。上り下りはあとで標高から自動で向きをそろえます${tail}`;
+  }
   function startDraw(rec) {
     try { rec.marker.getPopup().remove(); } catch (e) {}
-    drawing = {rec, pts: [], before: lineFix[rec.name] === undefined ? undefined : lineFix[rec.name]};
+    drawing = {rec, pts: [], hs: [], before: lineFix[rec.name] === undefined ? undefined : lineFix[rec.name]};
     $('drawBar').style.display = 'block'; drawShow();
   }
-  function endDraw(keepIt) {
+  async function endDraw(keepIt) {
     if (!drawing) return;
-    if (keepIt && drawing.pts.length >= 2) lineFix[drawing.rec.name] = drawing.pts;
+    if (keepIt && drawing.pts.length >= 2) {
+      // 下から上の順にそろえる（最初の点のほうが高ければ逆にする）
+      const P = drawing.pts, a = await demAt(...P[0]), b = await demAt(...P[P.length - 1]);
+      lineFix[drawing.rec.name] = (a != null && b != null && a > b) ? P.slice().reverse() : P;
+    }
     else if (drawing.before === undefined) delete lineFix[drawing.rec.name]; else lineFix[drawing.rec.name] = drawing.before;
     saveLines(); renderSlopeLines(); drawing = null; $('drawBar').style.display = 'none';
   }
   map.on('click', e => {
     if (!drawing) return;
-    drawing.pts.push([+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)]);
-    if (drawing.pts.length >= 2) { lineFix[drawing.rec.name] = drawing.pts.slice(); renderSlopeLines(); }
+    const pt = [+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)], d = drawing;
+    d.pts.push(pt); d.hs.push(null);
+    if (d.pts.length >= 2) { lineFix[d.rec.name] = d.pts.slice(); renderSlopeLines(); }
     drawShow();
+    const i = d.hs.length - 1; demAt(...pt).then(h => { if (drawing === d) { d.hs[i] = h; drawShow(); } });
   });
   $('drawDone').addEventListener('click', () => endDraw(true));
   $('drawCancel').addEventListener('click', () => endDraw(false));
-  $('drawUndo').addEventListener('click', () => { if (!drawing) return; drawing.pts.pop(); if (drawing.pts.length >= 2) lineFix[drawing.rec.name] = drawing.pts.slice(); renderSlopeLines(); drawShow(); });
+  $('drawUndo').addEventListener('click', () => { if (!drawing) return; drawing.pts.pop(); drawing.hs.pop(); if (drawing.pts.length >= 2) lineFix[drawing.rec.name] = drawing.pts.slice(); renderSlopeLines(); drawShow(); });
 
   // 作る人向けの道具（位置を直すモードなど）は ?dev=1 で開いたときだけ出す。?dev=0 で戻す。
   try {
