@@ -93,6 +93,9 @@
   .fixtools{display:none;margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)}
   body.editing .fixtools{display:block}
   .areatools{margin-top:8px}
+  #drawBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:20;background:var(--base);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:13px;max-width:92vw}
+  #drawBar .btns{display:flex;gap:6px;margin-top:6px}
+  #drawBar button{flex:1}
   .areatools button{width:100%;margin-top:4px}
   .areatools .row{display:flex;align-items:center;gap:8px}
   .areatools a.gm{margin-top:4px}
@@ -218,6 +221,7 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="drawBar" style="display:none"><div id="drawMsg"></div><div class="btns"><button id="drawDone" class="primary">完了</button><button id="drawUndo">1点戻す</button><button id="drawCancel">やめる</button></div></div>
 
 <div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
   <div class="card">
@@ -323,7 +327,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-11c</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12a</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2376,7 +2380,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-11c'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12a'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -2423,7 +2427,7 @@
       layout: {'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 15, 28, 18, 46], 'icon-image': 'chev',
         'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 18, 1], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
     for (const id of ['slope-line', 'slope-case']) {
-      map.on('click', id, e => { const n = e.features[0].properties.n; const r = allMarkers.find(x => x.type === '坂' && x.name === n); if (r && !r.marker.getPopup().isOpen()) r.marker.togglePopup(); });
+      map.on('click', id, e => { if (drawing) return; const n = e.features[0].properties.n; const r = allMarkers.find(x => x.type === '坂' && x.name === n); if (r && !r.marker.getPopup().isOpen()) r.marker.togglePopup(); });
       map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
     }
@@ -2559,7 +2563,8 @@
     const eu = cut(hu, 1), ed = cut(hd, -1);
     const pts = [...dnPts.slice(0, ed + 1).reverse(), ...upPts.slice(1, eu + 1)];
     const h0 = hd[ed], h1 = hu[eu];
-    if (h0 == null || h1 == null || h1 - h0 < 1.5) return {err: `道をたどっても高低差がほとんどありません（約${h0 != null && h1 != null ? (h1 - h0).toFixed(1) : '?'}m）`};
+    if (h0 == null || h1 == null) return {err: '道のデータで坂をたどれませんでした（階段や細い路地かもしれません）。手で引いてください'};
+    if (h1 - h0 < 1.5) return {err: `近くの道をたどっても高低差がほとんどありません（約${(h1 - h0).toFixed(1)}m）。しるしを坂の途中へ動かすか、手で引いてください`};
     let ll = rdp(pts.map(toLL), 1.2);
     return {line: ll, rise: h1 - h0, len: Math.round((pts.length - 1) * 5)};
   }
@@ -2589,10 +2594,35 @@
       if (res.line) { lineFix[rec.name] = res.line; saveLines(); renderSlopeLines(); m.textContent = `引きました（長さ 約${res.len}m、高低差 約${res.rise.toFixed(1)}m）`; }
       else m.textContent = res.err; });
     del.addEventListener('click', ev => { ev.stopPropagation(); lineFix[rec.name] = null; saveLines(); renderSlopeLines(); m.textContent = '線を消しました'; });
-    ab.append(redo, del, m, el$('div', 'fixhelp', '線がずれていたら、しるしを坂の途中へドラッグしてから「引き直す」を押してください。'));
+    const hand = el$('button', null, '線を手で引く（坂の下から上へタップ）');
+    hand.addEventListener('click', ev => { ev.stopPropagation(); startDraw(rec); });
+    ab.append(redo, hand, del, m, el$('div', 'fixhelp', '線がずれていたら、しるしを坂の途中へドラッグしてから「引き直す」を押してください。階段や細い路地で引けないときは「手で引く」で、坂の下の端から上の端へ順にタップします。'));
     host.appendChild(ab);
   }
   for (const r of allMarkers) if (r.type === '坂') addLineTools(r);
+  // 手で引く：坂の下の端から上の端へ、地図を順にタップする
+  let drawing = null;
+  function drawShow() { $('drawMsg').textContent = `「${drawing.rec.name}」：坂の下の端から上の端へ、道に沿って順にタップ（${drawing.pts.length}点）`; }
+  function startDraw(rec) {
+    try { rec.marker.getPopup().remove(); } catch (e) {}
+    drawing = {rec, pts: [], before: lineFix[rec.name] === undefined ? undefined : lineFix[rec.name]};
+    $('drawBar').style.display = 'block'; drawShow();
+  }
+  function endDraw(keepIt) {
+    if (!drawing) return;
+    if (keepIt && drawing.pts.length >= 2) lineFix[drawing.rec.name] = drawing.pts;
+    else if (drawing.before === undefined) delete lineFix[drawing.rec.name]; else lineFix[drawing.rec.name] = drawing.before;
+    saveLines(); renderSlopeLines(); drawing = null; $('drawBar').style.display = 'none';
+  }
+  map.on('click', e => {
+    if (!drawing) return;
+    drawing.pts.push([+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)]);
+    if (drawing.pts.length >= 2) { lineFix[drawing.rec.name] = drawing.pts.slice(); renderSlopeLines(); }
+    drawShow();
+  });
+  $('drawDone').addEventListener('click', () => endDraw(true));
+  $('drawCancel').addEventListener('click', () => endDraw(false));
+  $('drawUndo').addEventListener('click', () => { if (!drawing) return; drawing.pts.pop(); if (drawing.pts.length >= 2) lineFix[drawing.rec.name] = drawing.pts.slice(); renderSlopeLines(); drawShow(); });
 
   // 作る人向けの道具（位置を直すモードなど）は ?dev=1 で開いたときだけ出す。?dev=0 で戻す。
   try {
