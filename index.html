@@ -88,6 +88,10 @@
   a.sakalink{display:inline-block;font-size:11.5px;color:var(--key);margin-top:3px}
   .fixtools{display:none;margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)}
   body.editing .fixtools{display:block}
+  .areatools{margin-top:8px}
+  .areatools button{width:100%;margin-top:4px}
+  .areatools .row{display:flex;align-items:center;gap:8px}
+  .areatools a.gm{margin-top:4px}
   .fixtools a.gm{display:block;text-align:center;padding:8px;border-radius:999px;border:1px solid var(--key);color:var(--key);text-decoration:none;font-weight:700;font-size:13px}
   .fixhelp{font-size:11px;color:var(--ink2);margin:6px 0}
   .pasterow{display:flex;gap:6px}
@@ -310,7 +314,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-11a</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-11b</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -611,8 +615,37 @@
     rec.ll = ll; rec.marker.setLngLat(ll);
     if (rec.walk && !rec.walk.dataset.fixed) rec.walk.href = `https://www.google.com/maps/dir/?api=1&destination=${ll[1].toFixed(6)},${ll[0].toFixed(6)}&travelmode=walking`;
     if (save && rec.added) { rec.added.ll = ll; rec.added.ok = false; rec.added.moved = true; if (rec.okb) rec.okb.textContent = 'この位置で確認した'; keep(rec.added); if (typeof slopeCheck === 'function') slopeCheck(rec); }
+    if (save && rec.type === '遺跡' && areaOf(rec.name)) setArea(rec, areaOf(rec.name)[2]);
     else if (save) { fixes[rec.type + '|' + rec.name] = ll; try { localStorage.setItem(FIX_KEY, JSON.stringify(fixes)); } catch (e) {} }
   }
+  // 遺跡の範囲（円）。遺跡は点ではなく広がりなので、だいたいの範囲を円で示す。
+  // 東京都の遺跡地図を見比べて、中心と半径を自分たちで決めた「目安」で、地図の線を写したものではない
+  const AREAS = {}; // 遺跡名: [経度, 緯度, 半径m]（書き出しから反映する）
+  const AREA_KEY = 'jomon_area_v1';
+  let areaFix = {}; try { areaFix = JSON.parse(localStorage.getItem(AREA_KEY) || '{}'); } catch (e) {}
+  const areaOf = n => (n in areaFix) ? areaFix[n] : (AREAS[n] || null);
+  const AREA_COL = {縄: '#B5532F', 弥: '#3C6E4F', 旧: '#56636B'};
+  function circlePoly(c, r) {
+    const pts = [], dLat = r / 111320, dLng = r / (111320 * Math.cos(c[1] * Math.PI / 180));
+    for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([+(c[0] + dLng * Math.cos(a)).toFixed(6), +(c[1] + dLat * Math.sin(a)).toFixed(6)]); }
+    return [pts];
+  }
+  function renderAreas() {
+    const src = map.getSource && map.getSource('areas'); if (!src) return;
+    const fs = [];
+    for (const r of allMarkers) {
+      if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (!a) continue;
+      const k = r.keys.includes('縄') ? '縄' : r.keys.includes('弥') ? '弥' : '旧';
+      fs.push({type: 'Feature', properties: {c: AREA_COL[k], n: r.name}, geometry: {type: 'Polygon', coordinates: circlePoly([a[0], a[1]], a[2])}});
+    }
+    src.setData({type: 'FeatureCollection', features: fs});
+  }
+  function setArea(rec, r) {
+    areaFix[rec.name] = r == null ? null : [rec.ll[0], rec.ll[1], r];
+    try { localStorage.setItem(AREA_KEY, JSON.stringify(areaFix)); } catch (e) {}
+    renderAreas();
+  }
+  function applyAreas() { for (const r of allMarkers) { if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (a) moveTo(r, [a[0], a[1]], false); } renderAreas(); }
   function applyFixes() { for (const r of allMarkers) { const f = fixes[r.type + '|' + r.name]; if (f) moveTo(r, f, false); } }
   function alertBox(rec, t) { const b = $('readout'); b.textContent = t; }
   // 写真：制覇した場所に写真を残す。写真はこの端末の中（IndexedDB）だけに保存し、どこにも送らない
@@ -761,6 +794,23 @@
     });
     row.append(inp, go);
     ft.append(gm, el$('div', 'fixhelp', 'Googleマップで正しい場所を長押しすると、上に座標（35.72…, 139.75…）が出ます。それをコピーして下に貼ってください。指でしるしをドラッグしても動かせます。'), row, msg);
+    if (type === '遺跡') {
+      const ab = el$('div', 'areatools');
+      ab.appendChild(el$('div', 'sub2', '遺跡の範囲（円）'));
+      const add = el$('button', null, 'このしるしを中心に円を描く');
+      const rowA = el$('div', 'row');
+      const rng = el$('input'); rng.type = 'range'; rng.min = '20'; rng.max = '600'; rng.step = '10'; rng.setAttribute('aria-label', '円の半径');
+      const out = el$('output');
+      const del = el$('button', null, '円を消す');
+      const iseki = el$('a', 'gm', '東京都の遺跡地図を開く'); iseki.href = 'https://tokyo-iseki.jp/'; iseki.target = 'iseki';
+      const sync = () => { const a = areaOf(name); add.style.display = a ? 'none' : 'block'; rowA.style.display = del.style.display = a ? '' : 'none'; if (a) { rng.value = a[2]; out.textContent = '半径' + a[2] + 'm'; } };
+      add.addEventListener('click', ev => { ev.stopPropagation(); setArea(rec, 120); sync(); });
+      rng.addEventListener('input', () => { out.textContent = '半径' + rng.value + 'm'; setArea(rec, +rng.value); });
+      del.addEventListener('click', ev => { ev.stopPropagation(); setArea(rec, null); sync(); });
+      rowA.append(rng, out);
+      ab.append(add, rowA, del, iseki, el$('div', 'fixhelp', '遺跡地図を横に開いて、範囲のだいたいの中心へしるしをドラッグし、つまみで円の大きさを合わせます。線をなぞる必要はありません。'));
+      ft.appendChild(ab); sync();
+    }
     box.appendChild(ft);
     el.addEventListener('click', () => { picked = rec; $('hereBtn').disabled = !(editing && here); });
     marker.on('dragend', () => { const p = marker.getLngLat(); moveTo(rec, [+p.lng.toFixed(6), +p.lat.toFixed(6)], true); });
@@ -1783,6 +1833,12 @@
 
 
   map.on('load', () => applyFixes());
+  map.on('load', () => {
+    map.addSource('areas', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'area-fill', type: 'fill', source: 'areas', paint: {'fill-color': ['get', 'c'], 'fill-opacity': 0.16}});
+    map.addLayer({id: 'area-line', type: 'line', source: 'areas', paint: {'line-color': ['get', 'c'], 'line-width': 1.6, 'line-opacity': 0.8, 'line-dasharray': [3, 2]}});
+    applyAreas();
+  });
   // 立ち上げたら現在地から始める（許可されなかったときは、いつもの文京区の眺めのまま）
   map.on('load', () => { try { if (navigator.geolocation) geo.trigger(); } catch (e) {} });
   setTimeout(() => { renderVisited(); refreshPhotos(); }, 0); map.on('load', renderVisited);
@@ -1933,8 +1989,9 @@
   });
   $('hereBtn').addEventListener('click', () => { if (picked && here) { moveTo(picked, here.map(v => +v.toFixed(6)), true); $('hereBtn').textContent = `「${picked.name}」を今いる場所へ動かしました`; } });
   $('exportBtn').addEventListener('click', async () => {
-    const txt = JSON.stringify({fixes, added: added.filter(a => !a.base)}, null, 1);
-    const box = $('exportBox'); box.style.display = 'block'; box.value = (Object.keys(fixes).length || added.some(a => !a.base)) ? txt : 'まだ直した位置や置いたしるしはありません';
+    const areas = {}; for (const k in areaFix) areas[k] = areaFix[k];
+    const txt = JSON.stringify({fixes, added: added.filter(a => !a.base), areas}, null, 1);
+    const box = $('exportBox'); box.style.display = 'block'; box.value = (Object.keys(fixes).length || added.some(a => !a.base) || Object.keys(areas).length) ? txt : 'まだ直した位置や置いたしるしはありません';
     try { await navigator.clipboard.writeText(txt); $('exportBtn').textContent = 'コピーしました'; } catch (e) { box.select(); }
   });
   // 坂のしるしを自分で置く（位置を直すモードのとき）。この端末に保存し、書き出してデータに反映する
@@ -2309,7 +2366,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-11a'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-11b'; };
   // 作る人向けの道具（位置を直すモードなど）は ?dev=1 で開いたときだけ出す。?dev=0 で戻す。
   try {
     const q = new URLSearchParams(location.search).get('dev');
