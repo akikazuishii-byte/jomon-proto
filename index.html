@@ -70,6 +70,10 @@
   .mk.jo{background:var(--jo)}
   .mk.ya{background:var(--ya)}
   .mk.saka{background:var(--saka);border-radius:7px}
+  .mk.saka.online{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+  .mk.saka.online svg,.mk.saka.online .dots{display:none}
+  body.editing .mk.saka.online{width:28px;height:28px;border-radius:7px;border:0}
+  body.editing .mk.saka.online svg{display:block}
   .mk.tani{background:var(--tani);border-radius:7px}
   .mk.jinja{background:#FFFAF0;border-color:#B33A2B}
   .mk.jinja svg{stroke:#B33A2B;stroke-width:2}
@@ -291,6 +295,11 @@
         </div>
         <p class="note" id="editNote">位置を直すモードにすると、建物や神社の記号まで載った平らな地図に切り替わります。しるしを指で長押ししてドラッグするか、しるしを押して「Googleマップでこの場所を見る」で確かめ、座標を貼って移せます。現地では、しるしを選んでから「今いる場所へ」を押すと、そこへ移ります。直した位置はこの端末に残り、「書き出す」でコピーしてチャットに貼ってもらえれば、地図のデータに入れます。</p>
         <div id="addBox" style="display:none;margin:8px 0">
+          <div id="lineTools" style="margin-bottom:8px">
+            <button id="lineAllBtn" class="primary" style="width:100%">坂の線を自動で引く（全部・1〜2分）</button>
+            <button id="lineMissBtn" style="width:100%;margin-top:4px">線のない坂だけ引く</button>
+            <p class="note" id="lineMsg" style="white-space:pre-line"></p>
+          </div>
           <div id="rev">
             <button id="revStart" class="primary" style="width:100%;margin-bottom:6px">坂を順番に確認する（Googleマップと見比べる）</button>
             <div id="revCtl" style="display:none">
@@ -314,7 +323,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-11b</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-11c</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -750,7 +759,7 @@
     const popup = new maplibregl.Popup({offset: 14, maxWidth: '300px'}).setDOMContent(box);
     const marker = new maplibregl.Marker({element: el, opacityWhenCovered: '0.55'}).setLngLat(ll).setPopup(popup).addTo(map);
     el.addEventListener('click', () => { const p = {lng: ll[0], lat: ll[1]}; showHeight(p, name + 'の'); describeTerrain(p); });
-    const rec = {el, ll, name, keys, marker, cls, type, walk: box.querySelector('a.walk')};
+    const rec = {el, ll, name, keys, marker, cls, type, box, walk: box.querySelector('a.walk')};
     rec.id = type + '|' + name;
     rec.dest = box.dataset.dest || null;
     rec.addBtn = el$('button', 'add', 'コースに入れる');
@@ -1978,6 +1987,7 @@
     document.body.classList.toggle('editing', editing);
     $('addBox').style.display = editing ? 'block' : 'none';
     if (!editing) revStop();
+    if (typeof renderSlopeLines === 'function') { if (editing) slopeMarkersToPoints(); else renderSlopeLines(); }
     if (editing) showCands(); else clearCands();
     for (const r of allMarkers) { if (r.del) r.del.style.display = editing ? 'block' : 'none'; if (r.okb) r.okb.style.display = editing ? 'block' : 'none'; }
     renderTodo();
@@ -1990,8 +2000,8 @@
   $('hereBtn').addEventListener('click', () => { if (picked && here) { moveTo(picked, here.map(v => +v.toFixed(6)), true); $('hereBtn').textContent = `「${picked.name}」を今いる場所へ動かしました`; } });
   $('exportBtn').addEventListener('click', async () => {
     const areas = {}; for (const k in areaFix) areas[k] = areaFix[k];
-    const txt = JSON.stringify({fixes, added: added.filter(a => !a.base), areas}, null, 1);
-    const box = $('exportBox'); box.style.display = 'block'; box.value = (Object.keys(fixes).length || added.some(a => !a.base) || Object.keys(areas).length) ? txt : 'まだ直した位置や置いたしるしはありません';
+    const txt = JSON.stringify({fixes, added: added.filter(a => !a.base), areas, lines: lineFix}, null, 1);
+    const box = $('exportBox'); box.style.display = 'block'; box.value = (Object.keys(fixes).length || added.some(a => !a.base) || Object.keys(areas).length || Object.keys(lineFix).length) ? txt : 'まだ直した位置や置いたしるしはありません';
     try { await navigator.clipboard.writeText(txt); $('exportBtn').textContent = 'コピーしました'; } catch (e) { box.select(); }
   });
   // 坂のしるしを自分で置く（位置を直すモードのとき）。この端末に保存し、書き出してデータに反映する
@@ -2366,7 +2376,224 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-11b'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-11c'; };
+  // ── 坂の線 ──────────────────────────────────────────────
+  // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
+  // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
+  // 標高（地理院の5mメッシュ）がほぼ平らになるところまでを坂として自動で引く。下から上の順に点を並べる
+  const SLOPE_LINES = {}; // 坂名: [[経度, 緯度], …]（書き出しから反映する）
+  const LINE_KEY = 'jomon_slopeline_v1';
+  let lineFix = {}; try { lineFix = JSON.parse(localStorage.getItem(LINE_KEY) || '{}'); } catch (e) {}
+  const lineOf = n => (n in lineFix) ? lineFix[n] : (SLOPE_LINES[n] || null);
+  function saveLines() { try { localStorage.setItem(LINE_KEY, JSON.stringify(lineFix)); } catch (e) {} }
+  function lineMid(L) {
+    let tot = 0; const seg = [];
+    for (let i = 1; i < L.length; i++) { const d = distM(L[i - 1], L[i]); seg.push(d); tot += d; }
+    let acc = 0;
+    for (let i = 1; i < L.length; i++) { if (acc + seg[i - 1] >= tot / 2) { const t = (tot / 2 - acc) / (seg[i - 1] || 1); return [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]; } acc += seg[i - 1]; }
+    return L[0];
+  }
+  function distM(a, b) { const k = 111320, c = Math.cos(a[1] * Math.PI / 180); return Math.hypot((b[0] - a[0]) * k * c, (b[1] - a[1]) * k); }
+  function renderSlopeLines() {
+    const src = map.getSource && map.getSource('slopeLines'); if (!src) return;
+    const fs = [];
+    for (const r of allMarkers) {
+      if (r.type !== '坂') continue;
+      const L = lineOf(r.name);
+      r.el.classList.toggle('online', !!L);
+      if (!L || L.length < 2) continue;
+      fs.push({type: 'Feature', properties: {n: r.name}, geometry: {type: 'LineString', coordinates: L}});
+      if (!editing) { const m = lineMid(L); r.marker.setLngLat(m); }
+    }
+    src.setData({type: 'FeatureCollection', features: fs});
+  }
+  // 位置を直すモードではしるしを元の点へ戻し、閉じたら線のまん中へ寄せる
+  function slopeMarkersToPoints() { for (const r of allMarkers) if (r.type === '坂') r.marker.setLngLat(r.ll); }
+  map.on('load', () => {
+    try { const cv = document.createElement('canvas'); cv.width = 24; cv.height = 24; const g = cv.getContext('2d');
+      g.strokeStyle = '#FFFFFF'; g.lineWidth = 3.2; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(8, 5); g.lineTo(16, 12); g.lineTo(8, 19); g.stroke();
+      map.addImage('chev', g.getImageData(0, 0, 24, 24), {pixelRatio: 2}); } catch (e) {}
+    map.addSource('slopeLines', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'slope-case', type: 'line', source: 'slopeLines', minzoom: 14, layout: {'line-cap': 'round', 'line-join': 'round'},
+      paint: {'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 5, 18, 12], 'line-opacity': 0.9}});
+    map.addLayer({id: 'slope-line', type: 'line', source: 'slopeLines', minzoom: 14, layout: {'line-cap': 'round', 'line-join': 'round'},
+      paint: {'line-color': '#7A5A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 8]}});
+    map.addLayer({id: 'slope-chev', type: 'symbol', source: 'slopeLines', minzoom: 15,
+      layout: {'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 15, 28, 18, 46], 'icon-image': 'chev',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 18, 1], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+    for (const id of ['slope-line', 'slope-case']) {
+      map.on('click', id, e => { const n = e.features[0].properties.n; const r = allMarkers.find(x => x.type === '坂' && x.name === n); if (r && !r.marker.getPopup().isOpen()) r.marker.togglePopup(); });
+      map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
+    }
+    renderSlopeLines();
+  });
+
+  // 自動で線を引く（作る人向け）。ベクトルタイルを読むライブラリは、使うときだけ読み込む
+  let vtLib = null;
+  async function loadVt() {
+    if (!vtLib) { const [a, b] = await Promise.all([import('https://esm.sh/@mapbox/vector-tile@1.3.1'), import('https://esm.sh/pbf@3.2.1')]);
+      vtLib = {VectorTile: a.VectorTile || a.default.VectorTile, Pbf: b.default || b}; }
+    return vtLib;
+  }
+  const TUNNEL = [2703, 2704, 2713, 2714, 2723, 2724, 2733, 2734];
+  const roadTiles = new Map(), demTiles = new Map();
+  const tileXY = (lng, lat, z) => { const n = 2 ** z, r = lat * Math.PI / 180;
+    return [(lng + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
+  async function roadTile(x, y) {
+    const k = x + '/' + y; if (roadTiles.has(k)) return roadTiles.get(k);
+    const p = (async () => {
+      const {VectorTile, Pbf} = await loadVt();
+      const res = await fetch(`${GSI}optimal_bvmap-v1/16/${x}/${y}.pbf`); if (!res.ok) return [];
+      const vt = new VectorTile(new Pbf(await res.arrayBuffer())), ly = vt.layers.RdCL; if (!ly) return [];
+      const out = [];
+      for (let i = 0; i < ly.length; i++) {
+        const f = ly.feature(i); if (TUNNEL.includes(f.properties.vt_code)) continue;
+        const gj = f.toGeoJSON(x, y, 16), g = gj.geometry;
+        const parts = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+        for (const c of parts) if (c.length > 1) out.push(c);
+      }
+      return out;
+    })();
+    roadTiles.set(k, p); return p;
+  }
+  async function demAt(lng, lat) {
+    for (const [z, path] of [[15, 'dem5a_png'], [14, 'dem_png']]) {
+      const [fx, fy] = tileXY(lng, lat, z), x = Math.floor(fx), y = Math.floor(fy), k = z + '/' + x + '/' + y;
+      if (!demTiles.has(k)) demTiles.set(k, (async () => {
+        try { const bmp = await fetchPng(`${GSI}${path}/${z}/${x}/${y}.png`); if (!bmp) return null;
+          const cv = makeCanvas(256, 256), c = cv.getContext('2d'); c.drawImage(bmp, 0, 0); return c.getImageData(0, 0, 256, 256).data; } catch (e) { return null; }
+      })());
+      const d = await demTiles.get(k); if (!d) continue;
+      const px = Math.min(255, Math.floor((fx - x) * 256)), py = Math.min(255, Math.floor((fy - y) * 256)), i = (py * 256 + px) * 4;
+      const v = d[i] * 65536 + d[i + 1] * 256 + d[i + 2];
+      if (v === 8388608) continue;
+      return (v > 8388608 ? v - 16777216 : v) * 0.01;
+    }
+    return null;
+  }
+  function rdp(pts, eps) {
+    if (pts.length < 3) return pts;
+    const [a, b] = [pts[0], pts[pts.length - 1]]; let mi = 0, md = 0;
+    const k = 111320, c = Math.cos(a[1] * Math.PI / 180), P = q => [(q[0] - a[0]) * k * c, (q[1] - a[1]) * k], B = P(b), L = Math.hypot(...B) || 1;
+    for (let i = 1; i < pts.length - 1; i++) { const q = P(pts[i]); const d = Math.abs(B[0] * q[1] - B[1] * q[0]) / L; if (d > md) { md = d; mi = i; } }
+    if (md <= eps) return [a, b];
+    return [...rdp(pts.slice(0, mi + 1), eps).slice(0, -1), ...rdp(pts.slice(mi), eps)];
+  }
+  async function autoLine(name, P, dir) {
+    const [fx, fy] = tileXY(P[0], P[1], 16), tx = Math.floor(fx), ty = Math.floor(fy);
+    const lines = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) lines.push(...await roadTile(tx + dx, ty + dy));
+    // 平面の座標（P を原点、東・北をメートル）で考える
+    const k = 111320, c = Math.cos(P[1] * Math.PI / 180);
+    const toM = q => [(q[0] - P[0]) * k * c, (q[1] - P[1]) * k], toLL = m => [+(P[0] + m[0] / (k * c)).toFixed(6), +(P[1] + m[1] / k).toFixed(6)];
+    const segs = [];
+    for (const L of lines) for (let i = 1; i < L.length; i++) { const a = toM(L[i - 1]), b = toM(L[i]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.2) segs.push([a, b]); }
+    const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+    const at = new Map(); const addAt = (p, s) => { const kk = key(p); if (!at.has(kk)) at.set(kk, []); at.get(kk).push(s); };
+    for (const s of segs) { addAt(s[0], s); addAt(s[1], s); }
+    const near = p => { const out = []; const [x, y] = [Math.round(p[0]), Math.round(p[1])];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const a = at.get((x + i) + ',' + (y + j)); if (a) out.push(...a); } return out; };
+    // 坂の点にいちばん近い道（坂の向きにだいたい沿うもの）
+    const up = dir != null ? [Math.sin(dir * Math.PI / 180), Math.cos(dir * Math.PI / 180)] : null;
+    let best = null;
+    for (const s of segs) {
+      const [a, b] = s, v = [b[0] - a[0], b[1] - a[1]], l2 = v[0] * v[0] + v[1] * v[1];
+      const t = Math.max(0, Math.min(1, -(a[0] * v[0] + a[1] * v[1]) / l2)), q = [a[0] + v[0] * t, a[1] + v[1] * t], d = Math.hypot(...q);
+      if (d > 35) continue;
+      const align = up ? Math.abs(v[0] * up[0] + v[1] * up[1]) / Math.sqrt(l2) : 1;
+      const score = d - 25 * align;
+      if (!best || score < best.score) best = {s, q, score, v};
+    }
+    if (!best) return {err: '近くに道のデータがありません（階段や私道かもしれません）'};
+    // 道を一方向へたどって、5mおきの点を返す
+    const walk = (seg, from, sign, maxLen) => {
+      let [a, b] = sign > 0 ? [seg[0], seg[1]] : [seg[1], seg[0]];
+      let cur = from, len = 0; const pts = [from], used = new Set([seg]);
+      let carry = 0;
+      while (len < maxLen) {
+        const v = [b[0] - cur[0], b[1] - cur[1]], d = Math.hypot(...v);
+        if (d > 0.01) {
+          let s0 = 5 - carry;
+          while (s0 <= d && len < maxLen) { pts.push([cur[0] + v[0] * s0 / d, cur[1] + v[1] * s0 / d]); s0 += 5; len += 5; }
+          carry = d - (s0 - 5);
+          if (carry >= 5) carry = 0;
+        }
+        // つながる次の道（曲がり角が55度までのもの）
+        const dirv = [b[0] - a[0], b[1] - a[1]], dl = Math.hypot(...dirv) || 1;
+        let nx = null, bestAng = 55;
+        for (const s of near(b)) {
+          if (used.has(s)) continue;
+          const [p0, p1] = Math.hypot(s[0][0] - b[0], s[0][1] - b[1]) <= Math.hypot(s[1][0] - b[0], s[1][1] - b[1]) ? [s[0], s[1]] : [s[1], s[0]];
+          if (Math.hypot(p0[0] - b[0], p0[1] - b[1]) > 2) continue;
+          const w = [p1[0] - p0[0], p1[1] - p0[1]], wl = Math.hypot(...w) || 1;
+          const ang = Math.acos(Math.max(-1, Math.min(1, (dirv[0] * w[0] + dirv[1] * w[1]) / dl / wl))) * 180 / Math.PI;
+          if (ang < bestAng) { bestAng = ang; nx = {s, p0, p1}; }
+        }
+        if (!nx) break;
+        used.add(nx.s); cur = b; a = nx.p0; b = nx.p1;
+      }
+      return pts;
+    };
+    const v = best.v, sUp = up ? Math.sign(v[0] * up[0] + v[1] * up[1]) || 1 : 1;
+    let upPts = walk(best.s, best.q, sUp, 450), dnPts = walk(best.s, best.q, -sUp, 450);
+    const hs = async pts => Promise.all(pts.map(m => demAt(...toLL(m))));
+    let [hu, hd] = await Promise.all([hs(upPts), hs(dnPts)]);
+    // 坂の向きのデータとは逆に上っていたら、上りと下りを入れ替える
+    const hAt = (h, i) => h[Math.min(i, h.length - 1)];
+    if (hAt(hu, 4) != null && hAt(hd, 4) != null && hAt(hu, 4) < hAt(hd, 4)) { [upPts, dnPts] = [dnPts, upPts]; [hu, hd] = [hd, hu]; }
+    // 上りの向き：25m先までの上がりが0.4m未満になったら坂の終わり（下りも同じ）
+    const cut = (h, sgn) => {
+      let end = 1, top = h[0];
+      for (let i = 1; i < h.length; i++) {
+        if (h[i] == null) break;
+        if (sgn * (h[i] - top) < -0.8) break;
+        if (sgn * (h[i] - top) > 0) top = h[i];
+        const j = Math.min(h.length - 1, i + 5);
+        end = i;
+        if (i >= 2 && h[j] != null && sgn * (h[j] - h[i]) < 0.4) break;
+      }
+      return end;
+    };
+    const eu = cut(hu, 1), ed = cut(hd, -1);
+    const pts = [...dnPts.slice(0, ed + 1).reverse(), ...upPts.slice(1, eu + 1)];
+    const h0 = hd[ed], h1 = hu[eu];
+    if (h0 == null || h1 == null || h1 - h0 < 1.5) return {err: `道をたどっても高低差がほとんどありません（約${h0 != null && h1 != null ? (h1 - h0).toFixed(1) : '?'}m）`};
+    let ll = rdp(pts.map(toLL), 1.2);
+    return {line: ll, rise: h1 - h0, len: Math.round((pts.length - 1) * 5)};
+  }
+  async function lineAll(onlyMissing) {
+    const msg = $('lineMsg'), list = allMarkers.filter(r => r.type === '坂' && !(r.added && r.added.hidden) && (!onlyMissing || !lineOf(r.name)));
+    let ok = 0, ng = [];
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i]; msg.textContent = `${i + 1}／${list.length}：${r.name}`;
+      try { const res = await autoLine(r.name, r.ll, slopeMeta(r.name).dir);
+        if (res.line) { lineFix[r.name] = res.line; ok++; } else ng.push(`${r.name}（${res.err}）`);
+      } catch (e) { ng.push(`${r.name}（読み込みに失敗：${e.message}）`); }
+      if (i % 10 === 9) { saveLines(); renderSlopeLines(); }
+    }
+    saveLines(); renderSlopeLines();
+    msg.textContent = `線を引けた坂：${ok}本。引けなかった坂：${ng.length}本` + (ng.length ? '\n' + ng.join('\n') : '');
+  }
+  $('lineAllBtn').addEventListener('click', () => lineAll(false));
+  $('lineMissBtn').addEventListener('click', () => lineAll(true));
+  // しるしの吹き出しから、1本ずつ引き直す・消す（位置を直すモードのときだけ見える）
+  function addLineTools(rec) {
+    const host = rec.box && rec.box.querySelector('.fixtools'); if (!host) return;
+    const ab = el$('div', 'areatools');
+    ab.appendChild(el$('div', 'sub2', '坂の線'));
+    const redo = el$('button', null, 'この点から線を引き直す'), del = el$('button', null, '線を消す'), m = el$('div', 'fixmsg');
+    redo.addEventListener('click', async ev => { ev.stopPropagation(); m.textContent = '道と標高を読んでいます…';
+      const res = await autoLine(rec.name, rec.ll, slopeMeta(rec.name).dir);
+      if (res.line) { lineFix[rec.name] = res.line; saveLines(); renderSlopeLines(); m.textContent = `引きました（長さ 約${res.len}m、高低差 約${res.rise.toFixed(1)}m）`; }
+      else m.textContent = res.err; });
+    del.addEventListener('click', ev => { ev.stopPropagation(); lineFix[rec.name] = null; saveLines(); renderSlopeLines(); m.textContent = '線を消しました'; });
+    ab.append(redo, del, m, el$('div', 'fixhelp', '線がずれていたら、しるしを坂の途中へドラッグしてから「引き直す」を押してください。'));
+    host.appendChild(ab);
+  }
+  for (const r of allMarkers) if (r.type === '坂') addLineTools(r);
+
   // 作る人向けの道具（位置を直すモードなど）は ?dev=1 で開いたときだけ出す。?dev=0 で戻す。
   try {
     const q = new URLSearchParams(location.search).get('dev');
