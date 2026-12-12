@@ -167,11 +167,11 @@
   .kyou li.coord ul{padding-left:4px;margin:4px 0 0}.kyou li.coord ul li{list-style:none;margin:2px 0}
   .kyou .cnote{font-size:10px;color:#888;margin-top:3px}
   .mk.wana{border-radius:7px;border-color:#F2C46B}
-  #wxBadge{position:absolute;left:8px;top:10px;z-index:15;border:0;background:rgba(255,252,244,.95);border-radius:12px;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,.18);text-align:left;max-width:88px}
+  #wxBadge{display:flex;flex-direction:column;justify-content:center;padding:0 9px 0 8px;margin-right:2px;border-right:1px solid #E2D6C0;cursor:pointer;line-height:1.1}
   #wxBadge[hidden]{display:none}
-  #wxBadge .wt{font-size:17px;font-weight:800;color:#5A3A12;white-space:nowrap}
-  #wxBadge .wl{font-size:10px;color:#8A3B1E;font-weight:700;white-space:nowrap}
-  body.editing #wxBadge{display:none}
+  #wxBadge .wt{font-size:15px;font-weight:800;color:#5A3A12;white-space:nowrap}
+  #wxBadge .wl{font-size:9px;color:#8A3B1E;font-weight:700;white-space:nowrap}
+  @media (max-width:430px){#eraBar button{padding:6px 9px;font-size:13px}}
   .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
   .kyou .kc b{font-size:16px}
@@ -330,10 +330,9 @@
   <div class="btns"><button id="abAdd" class="primary">範囲を描く</button><button id="abDel">範囲を消す</button><a id="abMap" class="gm" href="https://tokyo-iseki.metro.tokyo.lg.jp/" target="iseki">遺跡地図を開く</a><button id="abClose">閉じる</button></div>
 </div>
 <div id="eraBar" role="group" aria-label="時代で見る">
-  <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
+  <div id="wxBadge" role="button" tabindex="0" hidden aria-label="縄文の推定気温"></div>  <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
 </div>
 <div id="eraNote"></div>
-<button id="wxBadge" hidden aria-label="縄文の推定気温"></button>
 <div id="drawBar" style="display:none"><div id="drawMsg"></div><div class="btns"><button id="drawDone" class="primary">完了</button><button id="drawUndo">1点戻す</button><button id="drawCancel">やめる</button></div></div>
 
 <div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
@@ -458,7 +457,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zj</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zk</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3033,7 +3032,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zj'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zk'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
