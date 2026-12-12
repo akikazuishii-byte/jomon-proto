@@ -180,6 +180,8 @@
   .panel section[data-tab]{display:none}
   .panel[data-tab="today"] section[data-tab="today"],.panel[data-tab="map"] section[data-tab="map"],.panel[data-tab="walk"] section[data-tab="walk"],.panel[data-tab="rec"] section[data-tab="rec"],.panel[data-tab="set"] section[data-tab="set"]{display:block}
   .panel:not([data-tab="today"]) .here,.panel:not([data-tab="today"]) .gohint{display:none!important}
+  @media (max-width:430px){.panel header .sub{display:none}}
+  body.jomon #terrain{display:none}
   .gojo{flex:0 0 auto;min-height:36px;padding:4px 14px;border-radius:18px;border:0;background:#2B2118;color:#fff;font-weight:800;font-size:13px;box-shadow:0 0 0 3px rgba(217,166,46,.55)}
   body.jomon .gojo{background:#fff;color:#2B2118;box-shadow:0 0 0 2px #2B2118}
   #warp{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;background:radial-gradient(circle,rgba(20,30,40,0) 30%,rgba(12,20,30,.55) 100%);transition:opacity .35s}
@@ -487,7 +489,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zs</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zt</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2376,7 +2378,7 @@
     box.innerHTML = '';
     const b = document.createElement('b'); b.textContent = '地形：' + kind; box.appendChild(b);
     box.appendChild(document.createElement('br'));
-    box.appendChild(document.createTextNode(text + '（地形の判定は標高データからの自動の目安）'));
+    box.appendChild(document.createTextNode(text));
   }
 
   // 近くの遺跡（直線距離。歩く時間は道のりを直線の1.3倍、分速80mとした目安）
@@ -3070,7 +3072,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zs'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zt'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3528,7 +3530,7 @@
     // 毛皮は交易品にもなった（譽田 p.106〜107）、飾りは耳飾り・ヒスイ・コハク・貝輪・サメの歯（譽田 p.66〜69）、料理は煮る・燻す・焼く・蒸す、木の実のアク抜きと縄文クッキー（譽田 p.100〜101、岡村 p.172〜179）。
     let shortLine = '', nowLine = '';
     if (temp != null) {
-      const jt = Math.round(temp - URB_DT) + 2.5, fest = !!sekki(d) || (moonAge(d) >= 13.8 && moonAge(d) <= 15.8) || moonAge(d) <= 1 || moonAge(d) >= 28.5;
+      const jt = (w.temperature_2m - URB_DT) + 2.5, fest = !!sekki(d) || (moonAge(d) >= 13.8 && moonAge(d) <= 15.8) || moonAge(d) <= 1 || moonAge(d) >= 28.5;
       const fuku = jt < 8 ? 'カラムシの糸で編んだ服（編布）の上に、シカやイノシシの毛皮をはおって' : jt < 18 ? '編布の服に、朝晩は毛皮を一枚' : '編布の服一枚で。木陰を選んで歩こう';
       const kaz = fest ? '今日は祀りの日かも。土の耳飾りに、ヒスイやコハクの玉、貝の腕輪（貝輪）で正装を' : '普段は土の耳飾りと、貝の腕輪（貝輪）くらいで身軽に';
       const meshi = {春: '貝のスープ。アサリやハマグリを土器で煮て、ゆで汁ごと', 夏: '焼いた魚。食べきれない分は干物や燻製に', 秋: 'ドングリやトチはアク抜きして団子に。クリやクルミの粉にヤマイモをまぜた縄文クッキー', 冬: 'イノシシやシカの鍋。木の実や山菜を入れて土器でぐつぐつ'}[se];
