@@ -186,6 +186,8 @@
   body.jomon .gojo{background:#fff;color:#2B2118;box-shadow:0 0 0 2px #2B2118}
   #warp{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;background:radial-gradient(circle,rgba(20,30,40,0) 30%,rgba(12,20,30,.55) 100%);transition:opacity .35s}
   #warp.on{opacity:1}
+  #warp .yr.spin{animation:yrspin .09s linear infinite;font-variant-numeric:tabular-nums}
+  @keyframes yrspin{0%{transform:translateY(-3px);filter:blur(.6px)}50%{transform:translateY(3px);filter:blur(1.2px)}100%{transform:translateY(-3px);filter:blur(.6px)}}
   #warp .yr{font:800 34px/1.2 "Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;letter-spacing:.06em;text-shadow:0 2px 14px rgba(0,0,0,.6)}
   body:not(.jomon) section#kyou{display:none!important}
   body:not(.jomon) .gohint{display:block}
@@ -489,7 +491,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zt</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zu</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3072,7 +3074,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zt'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zu'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3587,10 +3589,19 @@
       if (on) setTab('today');
     };
     if (!anim) return apply();
-    const w = $('warp'), yr = w.querySelector('.yr'); w.classList.add('on');
-    const steps = on ? ['2026年', '1000年前', '2000年前', '3000年前', '4000年前', '5000年前', '約6000年前'] : ['約6000年前', '4000年前', '2000年前', '1000年前', '2026年'];
-    let i = 0; yr.textContent = steps[0];
-    const tm = setInterval(() => { i++; if (i < steps.length) yr.textContent = steps[i]; if (i === Math.floor(steps.length / 2)) apply(); if (i >= steps.length) { clearInterval(tm); setTimeout(() => w.classList.remove('on'), 450); } }, 170);
+    // 年号をクルクル回す（数字が流れるように速く変わり、最後にゆっくり止まる）
+    const w = $('warp'), yr = w.querySelector('.yr'); w.classList.add('on'); yr.classList.add('spin');
+    const from = on ? 2026 : -4000, to = on ? -4000 : 2026, dur = 1800, t0 = performance.now();
+    const fmt = y => y > 0 ? `西暦 ${String(Math.round(y)).padStart(4, '0')}年` : `紀元前 ${String(Math.round(-y)).padStart(4, '0')}年`;
+    let applied = false;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), y = from + (to - from) * e;
+      yr.textContent = fmt(y === 0 ? 1 : y);
+      if (!applied && k >= 0.5) { applied = true; apply(); }
+      if (k < 1) requestAnimationFrame(step);
+      else { yr.classList.remove('spin'); yr.textContent = on ? '約6000年前' : 'いま'; setTimeout(() => w.classList.remove('on'), 650); }
+    };
+    requestAnimationFrame(step);
   }
   $('goJomon').addEventListener('click', ev => { ev.stopPropagation(); setMode(!jomonMode, true); });
   map.on('load', () => { let m = '0'; try { m = localStorage.getItem('jomon_mode_v1') || '0'; } catch (e) {} if (m === '1') setMode(true, false); else setEpoch('now'); });
