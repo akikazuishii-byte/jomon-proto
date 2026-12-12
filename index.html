@@ -147,6 +147,9 @@
   .photoview .cap{color:#fff;font:700 14px var(--serif)}
   .photoview button{background:transparent;color:#fff;border-color:#fff8}
   .mk.hidden{display:none}
+  #map.z15 .mk.jo:not(.key),#map.z15 .mk.ya:not(.key),#map.z15 .mk.kyu:not(.key){display:none}
+  #map.z16 .mk.saka:not(.cand){display:none}
+  body.editing #map .mk.saka{display:inline-flex}
   /* 地図の上のしるしは地図ライブラリが位置を決めるので absolute に戻す（relative だとずれて動く） */
   .maplibregl-marker.mk{position:absolute}
   /* 吹き出し */
@@ -265,22 +268,23 @@
         <button id="now">今の海（0m）</button>
         <button id="jomon" class="on">縄文の海（目安 +4m）</button>
       </div>
+      <details style="margin-top:6px"><summary style="font-size:12px;color:var(--ink2)">海の高さを細かく変える</summary>
       <div class="row">
         <input id="sea" type="range" min="0" max="10" step="0.5" value="4" aria-label="海面の高さ">
         <output id="seaOut">4m</output>
       </div>
+      </details>
     </section>
     <section>
       <h2>地図に出すもの</h2>
       <div class="chips">
-        <button class="chip on" data-key="旧"><span class="mk kyu" data-icon="kyu"></span>旧石器</button>
-        <button class="chip on" data-key="縄"><span class="mk jo" data-icon="jo"></span>縄文</button>
-        <button class="chip on" data-key="弥"><span class="mk ya" data-icon="ya"></span>弥生</button>
+        <button class="chip on" data-key="旧縄弥"><span class="mk jo" data-icon="jo"></span>遺跡（色で時代）</button>
         <button class="chip on" data-key="社"><span class="mk jinja" data-icon="jinja"></span>神社</button>
-        <button class="chip on" data-key="園"><span class="mk park" data-icon="park"></span>公園・トイレ</button>
-        <button class="chip on" data-key="目"><span class="mk mark eki" data-icon="eki"></span>駅・学校</button>
+        <button class="chip" data-key="園"><span class="mk park" data-icon="park"></span>公園・トイレ</button>
+        <button class="chip" data-key="目"><span class="mk mark eki" data-icon="eki"></span>駅</button>
         <button class="chip on" data-key="谷"><span class="mk tani" data-icon="tani"></span>谷と坂</button>
       </div>
+      <p class="hint" style="font-size:12px;margin:6px 0 0">遺跡は、茶＝縄文、緑＝弥生、灰＝旧石器。引いて見ているときは主な遺跡だけ、拡大すると全部出ます。坂の名前のしるしも、拡大すると出ます。</p>
     </section>
     <section>
       <h2>歩く</h2>
@@ -336,7 +340,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12i</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12j</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -618,7 +622,7 @@
   const $ = id => document.getElementById(id);
   // しるしと吹き出しの共通部品
   const allMarkers = [];
-  const shown = new Set(['旧', '縄', '弥', '社', '谷', '目', '園']);
+  const shown = new Set(['旧', '縄', '弥', '社', '谷', '常']); // 常＝地形とつながる大きな公園（いつも出す）
   const ERA = {旧: '旧石器', 縄: '縄文', 弥: '弥生'};
   const ECLS = {旧: 'kyu', 縄: 'jo', 弥: 'ya'};
   const el$ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1056,7 +1060,8 @@
     box.append(el$('div', 'kind', '学校（区立）'), el$('h3', null, '文京区立' + n), el$('div', 'meta', a));
     box.appendChild(walkLink([lng, lat]));
     box.appendChild(el$('div', 'src', '出典：文京区オープンデータ「区立小学校」「区立中学校」（CC BY 4.0）'));
-    addMarker({cls: 'mark gakko', icon: 'gakko', ll: [lng, lat], box, keys: ['目'], name: '文京区立' + n, type: '学校'});
+    // 学校は地図から外した（2026-12-12：主役を見やすくするため）。データは残しておく
+    void box;
   }
   // 公園：文京区オープンデータ「区立公園・児童遊園・遊び場一覧」（CC BY 4.0）の緯度経度と面積。児童遊園は数が多いので入れていない
   // [名前, 緯度, 経度, 面積㎡, ひとこと]
@@ -1114,6 +1119,8 @@
     if (!best || best.d > 500) return null;
     return el$('div', 'meta', 'いちばん近い公衆トイレ：' + best.n + '（約' + Math.round(best.d / 10) * 10 + 'm）');
   }
+  // 崖・湧き水・上水など、地形とつながる公園と庭園は、公園ボタンがオフでも出す
+  const LANDMARK_PARKS = new Set(['須藤公園', '江戸川公園', '肥後細川庭園', '元町公園', '本郷給水所公苑']);
   for (const [n, lat, lng, area, t] of PARKS) {
     const box = el$('div', 'pop park'); box.dataset.dest = n + ' 東京都文京区';
     box.append(el$('div', 'kind', '公園（区立）'), el$('h3', null, n), el$('div', 'meta', '広さ 約' + area.toLocaleString() + '㎡'));
@@ -1121,17 +1128,21 @@
     { const w = nearToilet([lng, lat], n); if (w) box.appendChild(w); }
     box.appendChild(walkLink([lng, lat], box.dataset.dest));
     box.appendChild(el$('div', 'src', '出典：文京区オープンデータ「区立公園・児童遊園・遊び場一覧」「区内公衆便所」（CC BY 4.0）を加工。公園の中のトイレには、区のデータに載っていないものもあります'));
-    addMarker({cls: 'park' + (area >= 7000 ? ' wide' : ''), icon: 'park', ll: [lng, lat], box, keys: ['園'], name: n, type: '公園'});
+    const lm = LANDMARK_PARKS.has(n);
+    addMarker({cls: 'park' + (area >= 7000 || lm ? ' wide' : ''), icon: 'park', ll: [lng, lat], box, keys: lm ? ['園', '常'] : ['園'], name: n, type: '公園'});
   }
   for (const [n, lat, lng, t] of PARKS_TO) {
     const box = el$('div', 'pop park'); box.dataset.dest = n;
     box.append(el$('div', 'kind', '庭園（都立）'), el$('h3', null, n), el$('p', null, t));
     box.appendChild(walkLink([lng, lat], n));
     box.appendChild(el$('div', 'src', '位置：国土地理院 地名検索'));
-    addMarker({cls: 'park wide', icon: 'park', ll: [lng, lat], box, keys: ['園'], name: n, type: '公園'});
+    addMarker({cls: 'park wide', icon: 'park', ll: [lng, lat], box, keys: ['園', '常'], name: n, type: '公園'});
   }
   // 駅・学校は、ある程度拡大したときだけ出す
-  function markZoom() { document.getElementById('map').classList.toggle('far', map.getZoom() < 14.3); }
+  function markZoom() {
+    const z = map.getZoom(), m = document.getElementById('map');
+    m.classList.toggle('far', z < 14.3); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16);
+  }
   map.on('zoomend', markZoom); markZoom();
 
   // 遺跡（旧石器・縄文・弥生）
@@ -1718,7 +1729,8 @@
     // 見学できる場所だけ道案内する（住宅地の中の一点へ人を連れていかない）
     if (s.dest || s.big) box.appendChild(walkLink(ll, s.dest));
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
-    addMarker({cls: ECLS[main] + (s.big ? ' big' : ''), icon: ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'});
+    const key = s.big || !!s.dest || (typeof s.s === 'string' && s.s.includes(RK));
+    addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : ''), icon: ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'});
   }
 
   // 谷と、その谷へ下る坂。坂は位置を一つずつ確かめられないので、しるしは置かず谷の中で紹介する
@@ -1756,9 +1768,9 @@
   }
   for (const b of document.querySelectorAll('button.chip')) {
     b.addEventListener('click', () => {
-      const k = b.dataset.key;
-      if (shown.has(k)) shown.delete(k); else shown.add(k);
-      b.classList.toggle('on', shown.has(k));
+      const ks = [...b.dataset.key], on = !shown.has(ks[0]);
+      for (const k of ks) { if (on) shown.add(k); else shown.delete(k); }
+      b.classList.toggle('on', on);
       filterMarkers();
       if ($('near').childElementCount) showNear();
     });
@@ -2536,7 +2548,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12i'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12j'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
