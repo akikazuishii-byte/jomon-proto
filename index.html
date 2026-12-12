@@ -348,7 +348,7 @@
     <h2 id="introTtl">縄文の東京を歩こう</h2>
     <p class="lead">いま歩いている文京区の坂と谷を、縄文時代の海の高さで色分けした地図です。</p>
     <ol>
-      <li>青いところは、縄文時代に海や入り江だったと推定されるあたりです。</li>
+      <li>青いところは、縄文時代に海や入り江だったあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
       <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つもらえます。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
@@ -374,7 +374,7 @@
       <p id="terrain"></p>
     </div>
     <section id="kyou" class="kyou" data-tab="today">
-      <h2>もし今日が縄文時代だったら</h2>
+      <h2>今日の縄文</h2>
       <p class="kh">季節を調べています…</p>
     </section>
     <section data-tab="map">
@@ -429,6 +429,14 @@
       <div id="album"></div>
     </section>
     <section data-tab="set">
+      <h2>この地図の見方と出典</h2>
+      <ul class="notes" style="font-size:12px;line-height:1.6;padding-left:18px;margin:0 0 10px">
+        <li>縄文の気温：いまの気温から、都市の熱と近年の温暖化の分（気象庁「ヒートアイランド監視報告」。東京の100年あたりの上昇を季節・昼夜別に）を引き、縄文前期は年平均で2〜3℃高く、旧石器のいちばん寒いころは7〜8℃低いとして出した推定です。天気は現在地のいまの天気（Open-Meteo）。</li>
+        <li>海の高さ：縄文前期＋4m、縄文後期の終わり＋3m、弥生0mは地図上の推定です（貝塚爽平『東京の自然史』ほか）。下町はその後の沈下や盛土で当時の地面と違います。</li>
+        <li>「今日の縄文」のくらし・コーデ・いまごろは、資料にある季節の恵みや道具、服、飾り、料理をもとに、今日の天気と時間に合わせて描いた想像の場面です（岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』、小林達雄の縄文カレンダー）。</li>
+        <li>時代の気温・植物・海のようすは、『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモから。年代や数字は研究によって違います。</li>
+        <li>しるしの位置や遺跡の範囲は、丁目の代表点や地図を見比べて描いた目安です。</li>
+      </ul>
       <details open>
         <summary>表示の設定・使い方</summary>
         <div class="btns"><button id="introBtn">使い方をもう一度見る</button></div>
@@ -468,7 +476,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zm</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zn</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1990,7 +1998,7 @@
     const out = [];
     if (low && h0 != null && h0 - low.h >= 2) out.push(`${DIR8[low.k]}を向くと、地面が下がっていきます（200m先で約${Math.round(h0 - low.h)}m低い）。その先が谷です。`);
     if (sea) out.push(`${DIR8[sea.k]}へ約${sea.d >= 1000 ? (sea.d / 1000).toFixed(1) + 'km' : sea.d + 'm'}進むと、いまの標高が4mより低い土地になります。縄文時代に海面がいまより高かったころ（地図の「縄文の海」）、そのあたりは海や入り江だったと考えられます。`);
-    else out.push('2.5km以内に、縄文の海（推定）になる低い土地はありません。海から離れた台地の奥です。');
+    else out.push('2.5km以内に、縄文の海になる低い土地はありません。海から離れた台地の奥です。');
     return out;
   }
   let digRec = null;
@@ -2014,7 +2022,7 @@
     g.classList.add('open'); g.innerHTML = '';
     g.appendChild(el$('div', 'gh', `現地で開いた話（${genba[rec.name]}）`));
     if (GENBA[rec.name]) g.appendChild(el$('p', null, GENBA[rec.name]));
-    const sub = el$('div', 'sub2', 'ここに立つと（地形からの推定）'); const pp = el$('p', null, '地形を調べています…'); g.append(sub, pp);
+    const sub = el$('div', 'sub2', 'ここに立つと'); const pp = el$('p', null, '地形を調べています…'); g.append(sub, pp);
     try { const lines = await genbaView(rec.ll); pp.textContent = lines.join(''); } catch (e) { pp.textContent = '地形を読みこめませんでした。'; }
   }
   function kakeraCount() { return Object.keys(genba).length; }
@@ -2121,7 +2129,7 @@
     const terr = el$('div', 'terr'); terr.append(el$('div', 'sub2', '場所と地形'), el$('p', 'terrp', '地形を調べています…')); box.appendChild(terr);
     const life = explainSite(s, eras);
     if (life.length) {
-      box.appendChild(el$('div', 'sub2', 'ここでの暮らし（見つかった物からの推定）'));
+      box.appendChild(el$('div', 'sub2', 'ここでの暮らし'));
       const ul = el$('ul', 'life'); for (const x of life) ul.appendChild(el$('li', null, x)); box.appendChild(ul);
     }
     if (s.dest) box.dataset.dest = s.dest;
@@ -2177,7 +2185,7 @@
   // 時代ごとの気温・植物・海（貝塚爽平『東京の自然史』、岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』の読書メモから）
   const ERA_ENV = {
     旧: [['気温', 'いちばん寒い約2万年前は、今より7〜8℃低い'], ['植物', 'カラマツ・トウヒ・オオシラビソなどの針葉樹。いまの日光・戦場ヶ原のような森（中野区江古田の植物化石から）'], ['海', '海面は100m以上低く、東京湾は陸地。古東京川が流れていた']],
-    縄: [['気温', '約1万5千年前から暖かくなり、前期〜中期（約8000〜4000年前）は今より2〜3℃高い。約4000年前から涼しくなる'], ['植物', '暖かいころはカシなどの常緑樹がふえる。クリ・クルミ・トチ・ドングリの森'], ['海', '約6000年前は海面が今より数m高く、谷の奥まで入り江（地図の海は推定）']],
+    縄: [['気温', '約1万5千年前から暖かくなり、前期〜中期（約8000〜4000年前）は今より2〜3℃高い。約4000年前から涼しくなる'], ['植物', '暖かいころはカシなどの常緑樹がふえる。クリ・クルミ・トチ・ドングリの森'], ['海', '約6000年前は海面が今より数m高く、谷の奥まで入り江']],
     弥: [['気温', '資料で確かめ中'], ['海', '海は縄文のころより下がり、海岸線はいまの0m付近（現在の下町の地面は、その後の沈下や盛土で当時と違う）']]
   };
   function filterMarkers() {
@@ -2202,12 +2210,12 @@
     const note = $('eraNote'), e = note.dataset.era, o = ERA_DT[e]; let r = note.querySelector('.etemp'); if (r) r.remove();
     if (!o || todayTemp == null) return; const t = Math.round(todayTemp), dl = note.querySelector('dl.env'); if (!dl) return;
     const b = Math.round(t - URB_DT);
-    r = el$('div', 'etemp', `いま ${t}℃ → 都市の熱と近年の温暖化（${URB_LBL}は約${URB_DT}℃）をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（推定）`); dl.after(r);
+    r = el$('div', 'etemp', `${o[2]}の今日の気温　${b + o[0]}〜${b + o[1]}℃`); dl.after(r);
   }
   function setTab(t) { $('panel').dataset.tab = t; for (const b of document.querySelectorAll('#ptabs button')) b.classList.toggle('on', b.dataset.t === t); try { localStorage.setItem('jomon_tab_v1', t); } catch (e) {} }
   for (const b of document.querySelectorAll('#ptabs button')) b.addEventListener('click', () => setTab(b.dataset.t));
   try { setTab(localStorage.getItem('jomon_tab_v1') || 'today'); } catch (e) { setTab('today'); }
-  $('wxBadge').addEventListener('click', () => { setTab('today'); const b = $('wxBadge'); $('readout').textContent = b.title; const pnl = $('panel'); if (pnl.classList.contains('min')) $('fold').click(); const k = $('kyou'); if (k) k.scrollIntoView({block: 'start', behavior: 'smooth'}); const dm = k && k.querySelector('details.kmore'); if (dm) dm.open = true; });
+  $('wxBadge').addEventListener('click', () => { setTab('today'); const b = $('wxBadge'); const pnl = $('panel'); if (pnl.classList.contains('min')) $('fold').click(); const k = $('kyou'); if (k) k.scrollIntoView({block: 'start', behavior: 'smooth'}); const dm = k && k.querySelector('details.kmore'); if (dm) dm.open = true; });
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
     b.addEventListener('click', () => {
@@ -2215,7 +2223,7 @@
       for (const x of document.querySelectorAll('#eraBar button')) x.classList.toggle('on', x === b);
       $('map').classList.toggle('era', !!eraSel);
       for (const [k, c] of [['旧', 'era-kyu'], ['縄', 'era-jo'], ['弥', 'era-ya']]) $('map').classList.toggle(c, eraSel === k);
-      const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; note.dataset.era = eraSel; if (ERA_ENV[eraSel]) { const dl = el$('dl', 'env'); for (const [a, b] of ERA_ENV[eraSel]) dl.append(el$('dt', null, a), el$('dd', null, b)); note.appendChild(dl); note.appendChild(el$('div', 'envsrc', '出典：『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモ。数字は推定')); } note.style.display = eraSel ? 'block' : 'none';
+      const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; note.dataset.era = eraSel; if (ERA_ENV[eraSel]) { const dl = el$('dl', 'env'); for (const [a, b] of ERA_ENV[eraSel]) dl.append(el$('dt', null, a), el$('dd', null, b)); note.appendChild(dl);  } note.style.display = eraSel ? 'block' : 'none';
       if (eraSel) { for (const k of ['旧', '縄', '弥']) shown.add(k); const c = document.querySelector('button.chip[data-key="旧縄弥"]'); if (c) c.classList.add('on'); }
       if (eraSel === '縄') { const sub = el$('div', 'sub'); for (const [id, t] of [['jo1', '前期 約6000年前'], ['jo3', '後期の終わり 約3000年前']]) { const x = el$('button', null, t); x.dataset.ep = id; x.addEventListener('click', ev => { ev.stopPropagation(); setEpoch(id); }); sub.appendChild(x); } note.insertBefore(sub, note.firstChild); }
       if (eraSel === '縄') { setSea(4); markEp('jo1'); } else if (eraSel === '弥') { setSea(0); markEp('ya'); } else if (eraSel === '旧') { setSea(0); markEp('kyu'); }
@@ -2265,8 +2273,8 @@
   // 縄文後期の終わりの海岸線はほぼ3mの等高線、弥生は0m付近（貝塚爽平『東京の自然史』）。下町はその後の沈下・盛土で当時の地面と違う。
   const EPOCH = {
     now: {era: '', sea: 0, note: 'いまの海岸線。'},
-    jo1: {era: '縄', sea: 4, note: '縄文前期、海がいちばん奥まで入りこんだころ。今より2〜3℃暖かく、谷の奥まで入り江でした（海の高さは推定）。'},
-    jo3: {era: '縄', sea: 3, note: '縄文後期の終わり。涼しくなって海が引き、海岸線はいまの標高3mあたりまで下がりました（推定）。'},
+    jo1: {era: '縄', sea: 4, note: '縄文前期、海がいちばん奥まで入りこんだころ。今より2〜3℃暖かく、谷の奥まで入り江でした。'},
+    jo3: {era: '縄', sea: 3, note: '縄文後期の終わり。涼しくなって海が引き、海岸線はいまの標高3mあたりまで下がりました。'},
     ya: {era: '弥', sea: 0, note: '弥生時代。海岸線はいまの0m付近。下町の地面はその後沈下したり盛土されたりして、当時とは違います。'},
     kyu: {era: '旧', sea: 0, note: '旧石器時代の寒いころ、海面は100m以上低く、東京湾は陸地でした。この地図では、海がずっと遠くにあったことは表せません。'}
   };
@@ -3047,7 +3055,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zm'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zn'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3466,7 +3474,7 @@
     const b = $('wxBadge'); if (!b || !wxCache) return;
     const u = urbInfo(new Date()), base = wxCache.temperature_2m - u.v;
     const ep = (typeof eraSel !== 'undefined' && eraSel === '旧') ? ['旧石器', -7.5] : ['縄文前期', 2.5];
-    b.innerHTML = ''; const wt = el$('div', 'wt', `${Math.round(base + ep[1])}℃`); wt.appendChild(el$('span', 'ws', WX_TEXT(wxCache.weather_code).replace('晴れ時々くもり', '晴時々曇'))); b.append(wt, el$('div', 'wl', `${ep[0]}の推定`));
+    b.innerHTML = ''; const wt = el$('div', 'wt', `${Math.round(base + ep[1])}℃`); wt.appendChild(el$('span', 'ws', WX_TEXT(wxCache.weather_code).replace('晴れ時々くもり', '晴時々曇'))); b.append(wt, el$('div', 'wl', ep[0]));
     b.title = `いまの気温 ${Math.round(wxCache.temperature_2m)}℃（現在地）から、都市の熱と近年の温暖化（${u.label}は約${u.v}℃）を引き、${ep[0]}の差（${ep[1] > 0 ? '+' : ''}${ep[1]}℃）を足した推定`;
     b.hidden = false;
   }
@@ -3483,17 +3491,17 @@
     const li = (tag, cls, txt) => { const l = el$('li'); l.append(el$('span', 'tg ' + cls, tag), txt); items.push(l); };
     li('季節', 'f', S.f);
     li('この近く', 'f', S.near);
-    if (temp != null) { const b = Math.round(temp - URB_DT); li('推定', 's', `いまの気温は${temp}℃。コンクリートの熱と近年の温暖化の分（${URB_LBL}は約${URB_DT}℃。冬の夜ほど大きい）をのぞくと、およそ${b}℃。そこから考えると、縄文前期（2〜3℃暖かい）なら今日はおよそ${b + 2}〜${b + 3}℃、旧石器のいちばん寒いころ（7〜8℃低い）ならおよそ${b - 8}〜${b - 7}℃。`); }
-    if (rain || snow) li('想像', 'i', `今日は${sky}。外の仕事は休んで、家の中で石器をととのえたり、カラムシの糸で布を編んだりしていたかもしれません。`);
-    else if (wind >= 8) li('想像', 'i', `今日は風が強い（${wind.toFixed(0)}m/s）。海や入り江は荒れて、丸木舟を出すのはやめておこう、という日だったかもしれません。`);
-    else if (se === '冬') li('想像', 'i', `今日は${sky || 'おだやか'}。けものの足あとを追って、谷の斜面のわなを見回りに行く日かもしれません。`);
-    else if (se === '秋') li('想像', 'i', `今日は${sky || 'おだやか'}。ムラのみんなで、台地の林へ木の実を拾いに出かけたかもしれません。`);
-    else if (se === '春') li('想像', 'i', `今日は${sky || 'おだやか'}。潮が引いたら、干潟へ貝をとりに行こう、という日かもしれません。`);
-    else li('想像', 'i', `今日は${sky || 'おだやか'}。海がおだやかなら、丸木舟で漁に出る日かもしれません。`);
+    if (temp != null) { const b = Math.round(temp - URB_DT); li('気温', 's', `いまの気温は${temp}℃。コンクリートの熱と近年の温暖化の分（${URB_LBL}は約${URB_DT}℃。冬の夜ほど大きい）をのぞくと、およそ${b}℃。そこから考えると、縄文前期（2〜3℃暖かい）なら今日はおよそ${b + 2}〜${b + 3}℃、旧石器のいちばん寒いころ（7〜8℃低い）ならおよそ${b - 8}〜${b - 7}℃。`); }
+    if (rain || snow) li('くらし', 'i', `今日は${sky}。外の仕事は休んで、家の中で石器をととのえたり、カラムシの糸で布を編んだりする。`);
+    else if (wind >= 8) li('くらし', 'i', `今日は風が強い（${wind.toFixed(0)}m/s）。海や入り江は荒れて、丸木舟を出すのはやめておこう。`);
+    else if (se === '冬') li('くらし', 'i', `今日は${sky || 'おだやか'}。けものの足あとを追って、谷の斜面のわなを見回りに行く日。`);
+    else if (se === '秋') li('くらし', 'i', `今日は${sky || 'おだやか'}。ムラのみんなで、台地の林へ木の実を拾いに出かける。`);
+    else if (se === '春') li('くらし', 'i', `今日は${sky || 'おだやか'}。潮が引いたら、干潟へ貝をとりに行こう。`);
+    else li('くらし', 'i', `今日は${sky || 'おだやか'}。海がおだやかなら、丸木舟で漁に出る日。`);
     // いまごろの縄文（時間帯）。事実：竪穴住居は地面を掘り下げ、土屋根も多い（岡村 p.182〜191、御所野遺跡）、三内丸山の住居は約10㎡で炉の奥に祭壇・炉のわきが女の座（岡村 第四章）、
     // 火棚・燻製・貯蔵穴（岡村 p.172〜179・186〜191、譽田 p.94〜95）。時間ごとの過ごし方そのものは推定。
     { const h = d.getHours();
-      const t = (h >= 19 || h < 5) ? (se === '冬' ? 'いまごろは、地面を掘り下げた土屋根の家で、炉を囲んでいるころ。火は絶やさず、炉の上の火棚では肉や魚を燻していたかもしれません。狭い家に家族で寄りそって眠ります。' : 'いまごろは、炉のある家で休んでいるころ。三内丸山の家は六畳ほどの広さで、炉の奥に祭壇、炉のわきが女性の座る場所だったとされています。')
+      const t = (h >= 19 || h < 5) ? (se === '冬' ? 'いまごろは、地面を掘り下げた土屋根の家で、炉を囲んでいるころ。火は絶やさず、炉の上の火棚では肉や魚を燻している。狭い家に家族で寄りそって眠ります。' : 'いまごろは、炉のある家で休んでいるころ。三内丸山の家は六畳ほどの広さで、炉の奥に祭壇、炉のわきが女性の座る場所だったとされています。')
         : h < 9 ? '朝。炉の火をおこし直して、土器で煮炊きを始めるころ。'
         : h < 16 ? '昼。それぞれの仕事に出ているころ（季節の仕事は上を見てね）。'
         : '夕方。とってきた物をムラに持ち帰り、土器で煮て、みんなで分けるころ。';
@@ -3506,27 +3514,27 @@
       const fuku = jt < 8 ? 'カラムシの糸で編んだ服（編布）の上に、シカやイノシシの毛皮をはおって' : jt < 18 ? '編布の服に、朝晩は毛皮を一枚' : '編布の服一枚で。木陰を選んで歩こう';
       const kaz = fest ? '今日は祀りの日かも。土の耳飾りに、ヒスイやコハクの玉、貝の腕輪（貝輪）で正装を' : '普段は土の耳飾りと、貝の腕輪（貝輪）くらいで身軽に';
       const meshi = {春: '貝のスープ。アサリやハマグリを土器で煮て、ゆで汁ごと', 夏: '焼いた魚。食べきれない分は干物や燻製に', 秋: 'ドングリやトチはアク抜きして団子に。クリやクルミの粉にヤマイモをまぜた縄文クッキー', 冬: 'イノシシやシカの鍋。木の実や山菜を入れて土器でぐつぐつ'}[se];
-      const co = el$('li', 'coord'); co.append(el$('span', 'tg i', 'おすすめ'), el$('b', null, `今日の縄文コーデ（縄文前期なら約${Math.round(jt)}℃）`));
+      const co = el$('li', 'coord'); co.append(el$('span', 'tg i', 'コーデ'), el$('b', null, `今日の縄文コーデ（縄文前期なら約${Math.round(jt)}℃）`));
       const cul = el$('ul'); [['服', fuku], ['飾り', kaz], ['ごはん', meshi]].forEach(([a, b]) => { const l = el$('li'); l.append(el$('b', null, a + '：'), b); cul.appendChild(l); });
-      co.appendChild(cul); co.appendChild(el$('div', 'cnote', '服・飾り・料理の種類は資料にあるもの。今日の組み合わせは想像です。'));
+      co.appendChild(cul); 
       items.push(co);
       shortLine = `服は${jt < 8 ? '編布に毛皮' : jt < 18 ? '編布、朝晩は毛皮' : '編布一枚'}、ごはんは${{春: '貝のスープ', 夏: '焼き魚', 秋: 'ドングリ団子', 冬: 'イノシシやシカの鍋'}[se]}`;
       nowLine = `縄文前期なら約${Math.round(jt)}℃`;
     }
     // 土器づくり（事実：縄文の生活誌 第五章の粘土採掘・秋の土器づくり、知られざる縄文ライフ p.96〜97 のカレンダー中央の土器づくり）
     li('土器', 'f', '縄文土器は、粘土をひものようにして積み上げて形を作り、縄を転がして模様をつけ、よく乾かしてから野焼きで焼きました。粘土は近くの土を掘ってとりました（多摩ニュータウンでは数百の採掘穴）。');
-    if (rain || snow) li('想像', 'i', '雨の日は、粘土をこねて形を作っておく日。焼くのは、乾いた晴れの日まで待ったかもしれません。');
-    else if (wind < 5 && code != null && code <= 3) li('想像', 'i', '晴れて風の弱い今日は、乾かしておいた土器を、まとめて野焼きするのにいい日だったかもしれません。');
+    if (rain || snow) li('くらし', 'i', '雨の日は、粘土をこねて形を作っておく日。焼くのは、乾いた晴れの日まで待とう。');
+    else if (wind < 5 && code != null && code <= 3) li('くらし', 'i', '晴れて風の弱い今日は、乾かしておいた土器を、まとめて野焼きするのにいい日。');
     const ma = moonAge(d), sk = sekki(d);
-    if (sk) li('祈り', 's', `今日は${sk}のころ。縄文の人も、季節の節目に集まって祀りをしたのでは、と考えられています（はっきりとは分かっていません）。`);
-    else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
-    else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
+    if (sk) li('祈り', 's', `今日は${sk}のころ。季節の節目。ムラの人が集まって、祀りをする。`);
+    else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。月を見上げて、祀りの夜。');
+    else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。月を見上げて、祀りの夜。');
     box.innerHTML = '';
-    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜今日の天気 ${WX_TEXT(code)}` : '')));
+    box.append(el$('h2', null, '今日の縄文'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜今日の天気 ${WX_TEXT(code)}` : '')));
     // 歩きながら読めるよう、最初は2行だけ。くわしくはたたむ
     // ひと目で分かるチップ。文章は「くわしく」の中だけ
     const h = d.getHours(), chips = [];
-    if (nowLine) chips.push(['🌡', '縄文前期 ' + nowLine.replace('縄文前期なら', '')]);
+    if (nowLine) chips.push(['🌡', '縄文前期 ' + nowLine.replace('縄文前期なら約', '')]);
     chips.push({春: ['🐚', '貝と山菜'], 夏: ['🐟', '漁の季節'], 秋: ['🌰', '木の実'], 冬: ['🦌', '狩りの季節']}[se]);
     chips.push((h >= 19 || h < 5) ? ['🔥', '炉を囲む夜'] : h < 9 ? ['🔥', '朝の煮炊き'] : h < 16 ? ['🏹', '仕事に出るころ'] : ['🍲', 'みんなで分ける夕方']);
     if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['🧥', '毛皮をはおって'] : ['👕', '編布の服']);
@@ -3535,14 +3543,13 @@
     const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.append(el$('b', null, ic), tx); sm.appendChild(c); } box.appendChild(sm);
     const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく読む'));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); dt.appendChild(ul); box.appendChild(dt);
-    dt.appendChild(el$('div', 'src', '季節の恵みと土器づくり：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo。都市化と温暖化の分：気象庁「ヒートアイランド監視報告」（東京の100年あたりの上昇、季節・昼夜別）'));
   }
   renderKyou();
   // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
   function seaShow() {
     const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
       const tm = setInterval(() => { v = Math.min(4, v + 0.25); setSea(v);
-        if (v >= 4) { clearInterval(tm); readout.textContent = ''; readout.appendChild(el$('b', null, '縄文時代、海面が今より高かったころ（推定＋4m）。青いところが海や入り江でした。いつもの坂の下が、海辺だったのです。')); } }, 180); };
+        if (v >= 4) { clearInterval(tm); readout.textContent = ''; readout.appendChild(el$('b', null, '縄文時代、海面が今より高かったころ。青いところが海や入り江でした。いつもの坂の下が、海辺だったのです。')); } }, 180); };
     if (map.loaded()) go(); else map.once('load', go);
   }
   $('introBtn').addEventListener('click', showIntro);
