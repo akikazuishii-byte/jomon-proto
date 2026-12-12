@@ -506,7 +506,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14h</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14i</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3104,7 +3104,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14h'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14i'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3654,7 +3654,7 @@
   function setMode(on, anim) {
     if (on === jomonMode) return;
     const apply = () => {
-      jomonMode = on; jomonLook = on; document.body.classList.toggle('jomon', on); modeLayers(); waves(on); if (!on) { const sc = document.querySelector('#minChips .seachip'); if (sc) sc.remove(); } if (!on && seaMk) { seaMk.remove(); seaMk = null; }
+      jomonMode = on; jomonLook = on; document.body.classList.toggle('jomon', on); modeLayers(); waves(false); // 寄せ返しは、陸の色まで動いて見えるのでやめた（2026-12-13） if (!on) { const sc = document.querySelector('#minChips .seachip'); if (sc) sc.remove(); } if (!on && seaMk) { seaMk.remove(); seaMk = null; }
       $('goJomon').textContent = on ? 'いまへ戻る' : '縄文へ行く';
       setEpoch(on ? 'jo1' : 'now'); $('eraNote').style.display = 'none'; // 説明は時代バーを押したときだけ
       if (anim) tideTo(on ? 0 : 4, on ? 4 : 0, on ? 2600 : 1800);
