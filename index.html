@@ -330,7 +330,7 @@
     <h2 id="introTtl">縄文の東京を歩こう</h2>
     <p class="lead">いま歩いている文京区の坂と谷を、縄文時代の海の高さで色分けした地図です。</p>
     <ol>
-      <li>青いところは、縄文時代に海や入り江だったあたりの目安です。</li>
+      <li>青いところは、縄文時代に海や入り江だったと推定されるあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
       <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つもらえます。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
@@ -447,7 +447,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zc</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zd</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1966,8 +1966,8 @@
     }
     const out = [];
     if (low && h0 != null && h0 - low.h >= 2) out.push(`${DIR8[low.k]}を向くと、地面が下がっていきます（200m先で約${Math.round(h0 - low.h)}m低い）。その先が谷です。`);
-    if (sea) out.push(`${DIR8[sea.k]}へ約${sea.d >= 1000 ? (sea.d / 1000).toFixed(1) + 'km' : sea.d + 'm'}進むと、いまの標高が4mより低い土地になります。縄文時代に海面がいまより高かったころ（地図の「縄文の海」の目安）、そのあたりは海や入り江だったと考えられます。`);
-    else out.push('2.5km以内に、縄文の海（目安）になる低い土地はありません。海から離れた台地の奥です。');
+    if (sea) out.push(`${DIR8[sea.k]}へ約${sea.d >= 1000 ? (sea.d / 1000).toFixed(1) + 'km' : sea.d + 'm'}進むと、いまの標高が4mより低い土地になります。縄文時代に海面がいまより高かったころ（地図の「縄文の海」）、そのあたりは海や入り江だったと考えられます。`);
+    else out.push('2.5km以内に、縄文の海（推定）になる低い土地はありません。海から離れた台地の奥です。');
     return out;
   }
   let digRec = null;
@@ -2153,7 +2153,7 @@
   // 時代ごとの気温・植物・海（貝塚爽平『東京の自然史』、岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』の読書メモから）
   const ERA_ENV = {
     旧: [['気温', 'いちばん寒い約2万年前は、今より7〜8℃低い'], ['植物', 'カラマツ・トウヒ・オオシラビソなどの針葉樹。いまの日光・戦場ヶ原のような森（中野区江古田の植物化石から）'], ['海', '海面は100m以上低く、東京湾は陸地。古東京川が流れていた']],
-    縄: [['気温', '約1万5千年前から暖かくなり、前期〜中期（約8000〜4000年前）は今より2〜3℃高い。約4000年前から涼しくなる'], ['植物', '暖かいころはカシなどの常緑樹がふえる。クリ・クルミ・トチ・ドングリの森'], ['海', '約6000年前は海面が今より数m高く、谷の奥まで入り江（地図の海は目安）']],
+    縄: [['気温', '約1万5千年前から暖かくなり、前期〜中期（約8000〜4000年前）は今より2〜3℃高い。約4000年前から涼しくなる'], ['植物', '暖かいころはカシなどの常緑樹がふえる。クリ・クルミ・トチ・ドングリの森'], ['海', '約6000年前は海面が今より数m高く、谷の奥まで入り江（地図の海は推定）']],
     弥: [['気温', '資料で確かめ中'], ['海', '海は縄文のころより下がり、海岸線はいまの0m付近（現在の下町の地面は、その後の沈下や盛土で当時と違う）']]
   };
   function filterMarkers() {
@@ -2178,7 +2178,7 @@
     const note = $('eraNote'), e = note.dataset.era, o = ERA_DT[e]; let r = note.querySelector('.etemp'); if (r) r.remove();
     if (!o || todayTemp == null) return; const t = Math.round(todayTemp), dl = note.querySelector('dl.env'); if (!dl) return;
     const b = Math.round(t - URB_DT);
-    r = el$('div', 'etemp', `いま ${t}℃ → 都市の熱と近年の温暖化（${URB_LBL}は約${URB_DT}℃）をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（目安）`); dl.after(r);
+    r = el$('div', 'etemp', `いま ${t}℃ → 都市の熱と近年の温暖化（${URB_LBL}は約${URB_DT}℃）をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（推定）`); dl.after(r);
   }
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
@@ -2237,8 +2237,8 @@
   // 縄文後期の終わりの海岸線はほぼ3mの等高線、弥生は0m付近（貝塚爽平『東京の自然史』）。下町はその後の沈下・盛土で当時の地面と違う。
   const EPOCH = {
     now: {era: '', sea: 0, note: 'いまの海岸線。'},
-    jo1: {era: '縄', sea: 4, note: '縄文前期、海がいちばん奥まで入りこんだころ。今より2〜3℃暖かく、谷の奥まで入り江でした（海の高さは目安）。'},
-    jo3: {era: '縄', sea: 3, note: '縄文後期の終わり。涼しくなって海が引き、海岸線はいまの標高3mあたりまで下がりました（目安）。'},
+    jo1: {era: '縄', sea: 4, note: '縄文前期、海がいちばん奥まで入りこんだころ。今より2〜3℃暖かく、谷の奥まで入り江でした（海の高さは推定）。'},
+    jo3: {era: '縄', sea: 3, note: '縄文後期の終わり。涼しくなって海が引き、海岸線はいまの標高3mあたりまで下がりました（推定）。'},
     ya: {era: '弥', sea: 0, note: '弥生時代。海岸線はいまの0m付近。下町の地面はその後沈下したり盛土されたりして、当時とは違います。'},
     kyu: {era: '旧', sea: 0, note: '旧石器時代の寒いころ、海面は100m以上低く、東京湾は陸地でした。この地図では、海がずっと遠くにあったことは表せません。'}
   };
@@ -3019,7 +3019,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zc'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zd'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3474,7 +3474,7 @@
   function seaShow() {
     const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
       const tm = setInterval(() => { v = Math.min(4, v + 0.25); setSea(v);
-        if (v >= 4) { clearInterval(tm); readout.textContent = ''; readout.appendChild(el$('b', null, '縄文時代、海面が今より高かったころ（目安＋4m）。青いところが海や入り江でした。いつもの坂の下が、海辺だったのです。')); } }, 180); };
+        if (v >= 4) { clearInterval(tm); readout.textContent = ''; readout.appendChild(el$('b', null, '縄文時代、海面が今より高かったころ（推定＋4m）。青いところが海や入り江でした。いつもの坂の下が、海辺だったのです。')); } }, 180); };
     if (map.loaded()) go(); else map.once('load', go);
   }
   $('introBtn').addEventListener('click', showIntro);
