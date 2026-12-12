@@ -444,7 +444,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13z</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13za</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2161,11 +2161,14 @@
       m.el.classList.toggle('hidden', hide);
     }
   }
+  // 都市化と近年の温暖化の分：東京の年平均気温は1931年以降100年あたり約3.2℃上昇（都市化の影響が小さい地点の平均は約1.5℃）。気象庁「ヒートアイランド監視報告」
+  const URB_DT = 3;
   const ERA_DT = {旧: [-8, -7, '旧石器のいちばん寒いころ'], 縄: [2, 3, '縄文前期']};
   function refreshEraTemp() {
     const note = $('eraNote'), e = note.dataset.era, o = ERA_DT[e]; let r = note.querySelector('.etemp'); if (r) r.remove();
     if (!o || todayTemp == null) return; const t = Math.round(todayTemp), dl = note.querySelector('dl.env'); if (!dl) return;
-    r = el$('div', 'etemp', `今日の気温 ${t}℃ → ${o[2]}なら およそ${t + o[0]}〜${t + o[1]}℃（年平均の差を今日にあてはめた目安）`); dl.after(r);
+    const b = t - URB_DT;
+    r = el$('div', 'etemp', `今日の気温 ${t}℃ → 都市の熱と近年の温暖化をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（目安）`); dl.after(r);
   }
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
@@ -3006,7 +3009,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13z'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13za'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3423,7 +3426,7 @@
     const li = (tag, cls, txt) => { const l = el$('li'); l.append(el$('span', 'tg ' + cls, tag), txt); items.push(l); };
     li('季節', 'f', S.f);
     li('この近く', 'f', S.near);
-    if (temp != null) li('推定', 's', `いまの気温は${temp}℃。縄文前期（今より年平均で2〜3℃暖かい）なら、今日はおよそ${temp + 2}〜${temp + 3}℃。旧石器のいちばん寒いころ（7〜8℃低い）なら、およそ${temp - 8}〜${temp - 7}℃。`);
+    if (temp != null) { const b = temp - URB_DT; li('推定', 's', `いまの気温は${temp}℃。コンクリートの熱と近年の温暖化の分をのぞくと、およそ${b}℃（東京は100年で約3.2℃上がった）。そこから考えると、縄文前期（2〜3℃暖かい）なら今日はおよそ${b + 2}〜${b + 3}℃、旧石器のいちばん寒いころ（7〜8℃低い）ならおよそ${b - 8}〜${b - 7}℃。`); }
     if (rain || snow) li('想像', 'i', `今日は${sky}。外の仕事は休んで、家の中で石器をととのえたり、カラムシの糸で布を編んだりしていたかもしれません。`);
     else if (wind >= 8) li('想像', 'i', `今日は風が強い（${wind.toFixed(0)}m/s）。海や入り江は荒れて、丸木舟を出すのはやめておこう、という日だったかもしれません。`);
     else if (se === '冬') li('想像', 'i', `今日は${sky || 'おだやか'}。けものの足あとを追って、谷の斜面のわなを見回りに行く日かもしれません。`);
@@ -3441,7 +3444,7 @@
     box.innerHTML = '';
     box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いまの天気 ${sky}・${temp}℃` : '')));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); box.appendChild(ul);
-    box.appendChild(el$('div', 'src', '季節の恵みと土器づくり：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo'));
+    box.appendChild(el$('div', 'src', '季節の恵みと土器づくり：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo。都市化の分：気象庁「ヒートアイランド監視報告」（東京は100年で約3.2℃上昇）'));
   }
   renderKyou();
   // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
