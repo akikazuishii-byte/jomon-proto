@@ -252,6 +252,14 @@
       <p id="terrain"></p>
     </div>
     <section>
+      <h2>地図の色</h2>
+      <div class="seg">
+        <button id="palA">いまの版（土の色）</button>
+        <button id="palB">谷と台地の版</button>
+      </div>
+      <p class="hint" id="palNote" style="font-size:12px;margin:4px 0 0"></p>
+    </section>
+    <section>
       <h2>海の高さ</h2>
       <div class="seg">
         <button id="now">今の海（0m）</button>
@@ -328,7 +336,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12g</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12h</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -414,6 +422,23 @@
       sea + 40, '#6c7a4c'];
   }
 
+  // 谷と台地の版：谷を青緑に沈め、台地を明るい黄緑〜クリームに浮かせる。5mごとに色の段を分ける（段彩）
+  function reliefColorsB(sea) {
+    const band = [[5, '#2f7d86'], [10, '#4b9e98'], [15, '#7fbe9a'], [20, '#b3d68c'], [25, '#d8e57f'], [30, '#efe88e'], [40, '#f8f0b8']];
+    const st = ['interpolate', ['linear'], ['elevation'], -5, '#123f73', sea, '#3a7fc4', sea + 0.01, band[0][1]];
+    let prev = sea + 0.01;
+    for (let i = 1; i < band.length; i++) {
+      const e = band[i - 1][0];
+      if (e - 0.02 > prev) st.push(e - 0.02, band[i - 1][1]);
+      if (e > prev) { st.push(e, band[i][1]); prev = e; }
+    }
+    return st;
+  }
+  const PAL_KEY = 'jomon_palette_v1';
+  let pal = 'A';
+  try { pal = new URLSearchParams(location.search).get('pal') || localStorage.getItem(PAL_KEY) || 'A'; } catch (e) {}
+  if (pal !== 'B') pal = 'A';
+  const relief = s => pal === 'B' ? reliefColorsB(s) : reliefColors(s);
   let sea = 4, ex = 3, exEff = 3;
   // 道の太さの係数（道の種類ごと）
   const ROADW = ['match', ['get', 'vt_rdctg'], ['国道', '主要道路', '高速自動車国道等'], 1.9, '都道府県道', 1.5, '市区町村道等', 1, 0.75];
@@ -438,7 +463,7 @@
         {id: 'bg', type: 'background', paint: {'background-color': '#eae2cc'}},
         {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 15, 0.7, 17, 0.92]}},
         {id: 'relief', type: 'color-relief', source: 'reliefSrc',
-          paint: {'color-relief-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.75, 15, 0.55, 17, 0.35], 'color-relief-color': reliefColors(sea)}},
+          paint: {'color-relief-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.75, 15, 0.55, 17, 0.35], 'color-relief-color': relief(sea)}},
         {id: 'shade', type: 'hillshade', source: 'shadeSrc',
           paint: {'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 12, 0.55, 15, 0.75, 17, 0.9], 'hillshade-shadow-color': '#3b3424', 'hillshade-highlight-color': '#ffffff'}},
         // 道：地理院の道路中心線を、色分けの地形の上に白い線（ふち取り付き）で重ねる。トンネルは出さない
@@ -1747,8 +1772,25 @@
     sea = v; $('sea').value = v; $('seaOut').textContent = v + 'm';
     $('now').classList.toggle('on', v === 0);
     $('jomon').classList.toggle('on', v === 4);
-    if (map.getLayer('relief')) map.setPaintProperty('relief', 'color-relief-color', reliefColors(sea));
+    if (map.getLayer('relief')) map.setPaintProperty('relief', 'color-relief-color', relief(sea));
   }
+  function setPal(v) {
+    pal = v; try { localStorage.setItem(PAL_KEY, v); } catch (e) {}
+    $('palA').classList.toggle('on', v === 'A'); $('palB').classList.toggle('on', v === 'B');
+    $('palNote').textContent = v === 'B' ? '低い谷ほど濃い青緑、高い台地ほど明るい黄緑。5mごとに色が変わります。' : '標高ごとの土の色。海だけ青で見せます。';
+    if (!map.getLayer('relief')) return;
+    map.setPaintProperty('relief', 'color-relief-color', relief(sea));
+    map.setPaintProperty('relief', 'color-relief-opacity', v === 'B'
+      ? ['interpolate', ['linear'], ['zoom'], 12, 0.9, 15, 0.78, 17, 0.6]
+      : ['interpolate', ['linear'], ['zoom'], 12, 0.75, 15, 0.55, 17, 0.35]);
+    map.setPaintProperty('shade', 'hillshade-shadow-color', v === 'B' ? '#173238' : '#3b3424');
+    map.setPaintProperty('pale', 'raster-opacity', v === 'B'
+      ? ['interpolate', ['linear'], ['zoom'], 12, 0.25, 15, 0.45, 17, 0.8]
+      : ['interpolate', ['linear'], ['zoom'], 12, 0.5, 15, 0.7, 17, 0.92]);
+  }
+  $('palA').addEventListener('click', () => setPal('A'));
+  $('palB').addEventListener('click', () => setPal('B'));
+  map.on('load', () => setPal(pal));
   $('sea').addEventListener('input', e => setSea(Number(e.target.value)));
   $('now').addEventListener('click', () => setSea(0));
   $('jomon').addEventListener('click', () => setSea(4));
@@ -2494,7 +2536,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12g'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12h'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
