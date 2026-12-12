@@ -147,6 +147,17 @@
   .kakera{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:6px 8px;background:#FFF6EE;border-radius:10px}
   .kakera svg{width:64px;height:72px;flex:none}
   .kakera b{font-size:15px}
+  #digBtn{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:60;border:0;border-radius:28px;padding:14px 22px;
+    font-size:17px;font-weight:800;color:#fff;background:#B5532F;box-shadow:0 0 0 6px rgba(217,166,46,.45),0 6px 18px rgba(0,0,0,.35);white-space:nowrap;animation:digpulse 1.6s ease-in-out infinite}
+  #digBtn[hidden]{display:none}
+  @keyframes digpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+  .kotoba{font-size:12px;line-height:1.55;color:#5a5a50;background:#F6F1E4;border-radius:8px;padding:5px 8px;margin:4px 0 6px}
+  .kotoba b{color:#3a3a30}
+  .wana{background:#FFE7C2;border:2px solid #D9822B;border-radius:10px;padding:6px 9px;margin:6px 0;font-weight:800;color:#7A3B00;font-size:13px}
+  .yatte{margin:6px 0 0;padding-left:18px}.yatte li{margin:2px 0}
+  #map .mk.saka.oncourse{display:inline-flex!important}
+  .mk.saka.oncourse::after{content:attr(data-n);position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:4px;white-space:nowrap;
+    background:rgba(122,90,58,.92);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;pointer-events:none}
   details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
@@ -300,13 +311,15 @@
     <ol>
       <li>青いところは、縄文時代に海や入り江だったあたりの目安です。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
-      <li>着いたら「行った！」を押すと、制覇の記録になります。</li>
+      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つもらえます。</li>
+      <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
       <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
     </ol>
     <button id="introGo" class="primary">はじめる</button>
   </div>
 </div>
 
+<button id="digBtn" hidden></button>
 <div class="panel" id="panel">
   <header>
     <div class="ttl">
@@ -406,7 +419,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13t</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13u</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -900,8 +913,11 @@
   }
   // 現在地から約40m以内に来たら自動で制覇
   function autoVisit(pos) {
-    for (const m of allMarkers) if (VIS_TYPES.includes(m.type) && !visited[m.id] && distM(pos, m.ll) < 40) setVisited(m, true, true);
-    for (const m of allMarkers) if (m.type === '遺跡' && !genba[m.name] && nearSite(pos, m)) unlockGenba(m);
+    for (const m of allMarkers) if (VIS_TYPES.includes(m.type) && m.type !== '遺跡' && !visited[m.id] && distM(pos, m.ll) < 40) setVisited(m, true, true);
+    // 遺跡は自動にせず、近くに来たら「土器を掘る」ボタンを出して自分で押す
+    let best = null, bd = 1e9;
+    for (const m of allMarkers) if (m.type === '遺跡' && !genba[m.name] && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } }
+    showDig(best);
   }
   function addMarker({cls, icon, dots, ll, box, keys, name, type}) {
     const el = el$('div', 'mk ' + cls);
@@ -1274,6 +1290,10 @@
     m.classList.toggle('far', z < 14.3); m.classList.toggle('dai-off', z < 12.8 || z > 17); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16);
   }
   map.on('zoomend', markZoom); markZoom();
+  // 前回見ていた場所で開く
+  const VIEW_KEY = 'jomon_view_v1';
+  try { const v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); if (v && v.c) map.jumpTo({center: v.c, zoom: v.z, pitch: v.p, bearing: v.b}); } catch (e) {}
+  map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem(VIEW_KEY, JSON.stringify({c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2), p: Math.round(map.getPitch()), b: Math.round(map.getBearing())})); } catch (e) {} });
 
   // 遺跡（旧石器・縄文・弥生）
   // 文京区：文京区「文京区遺跡一覧」（2024年3月31日現在）から、旧・縄・弥を含む主な遺跡。
@@ -1886,6 +1906,12 @@
       if (vd < 1500) t += 'いちばん近い谷は「' + val + '」（約' + r10(vd) + 'm）。';
       if (near.length) t += '近くには ' + near.map(o => o.n + '（約' + r10(o.x) + 'm）').join('、') + '。';
       pEl.textContent = t;
+      { const ya = [], tr = rec.box.querySelector('.terr'), sk = near.find(o => allMarkers.some(m => m.type === '坂' && m.name === o.n));
+        if (drop >= 4) ya.push('下り坂になっている方を指さしてみよう。その先が谷だよ。');
+        else if (rise >= 4 && h0 < 16) ya.push('まわりを見回して、どっちが高いか探してみよう。ここは谷の中だよ。');
+        if (sk) ya.push(`近くの「${sk.n}」へ行って、坂の名前の標識をさがしてみよう。`);
+        if (rec.box.querySelector('.wana')) ya.push('むかしの人が、けものの通り道にわなを掘ったつもりで、道をよく見て歩いてみよう。');
+        if (ya.length) { tr.appendChild(el$('div', 'sub2', 'やってみよう')); const ul = el$('ul', 'yatte'); ya.forEach(x => ul.appendChild(el$('li', null, x))); tr.appendChild(ul); } }
       rec.box.querySelector('.terr').appendChild(el$('div', 'src', '地図の標高データから自動で判定。しるしの位置は目安なので、実際の場所とは少し違うことがあります。'));
     } catch (e) { pEl.textContent = '地形を読みこめませんでした。'; rec.terrDone = false; }
   }
@@ -1916,6 +1942,19 @@
     else out.push('2.5km以内に、縄文の海（目安）になる低い土地はありません。海から離れた台地の奥です。');
     return out;
   }
+  let digRec = null;
+  function showDig(rec) {
+    const b = $('digBtn'); if (!b) return;
+    digRec = rec; b.hidden = !rec;
+    if (rec) b.textContent = '⛏ ここで土器を掘る（' + rec.name.replace(/（.*?）/, '') + '）';
+  }
+  function digFx() {
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 140]); } catch (e) {}
+    try { const A = window.AudioContext || window.webkitAudioContext; const ac = new A(), t = ac.currentTime;
+      [[523, 0], [659, 0.12], [784, 0.24]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.28);
+        o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.3); }); } catch (e) {}
+  }
   function genbaOpen(rec) { return !!genba[rec.name]; }
   async function fillGenba(rec) {
     const g = rec.box.querySelector('.genba'); if (!g) return;
@@ -1933,8 +1972,11 @@
     genba[rec.name] = new Date().toISOString().slice(0, 10);
     try { localStorage.setItem(GENBA_KEY, JSON.stringify(genba)); } catch (e) {}
     fillGenba(rec); if (!visited[rec.id]) setVisited(rec, true); else renderVisited();
-    const n = kakeraCount(), b = $('readout');
-    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」に来ました。` + (GENBA[rec.name] ? 'その場の話が開きました。' : '') + `土器のかけらを1つ手に入れた！（${(n - 1) % KAKERA_N + 1}／${KAKERA_N}）` + (n % KAKERA_N === 0 ? ' 土器が1つ完成！' : ''))); }
+    const n = kakeraCount(), k = (n - 1) % KAKERA_N + 1, b = $('readout');
+    const step = k === KAKERA_N ? ' 土器が1つ完成！' : k === 8 ? ' 土器の胴までできた！' : k === 4 ? ' 土器の底ができた！' : '';
+    digFx(); if (digRec === rec) showDig(null);
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」で土器のかけらを掘り当てた！（${k}／${KAKERA_N}）` + step + (GENBA[rec.name] ? ' その場の話が開きました。' : ''))); }
+    if (GENBA[rec.name] && !rec.marker.getPopup().isOpen()) rec.marker.togglePopup();
   }
   function nearSite(pos, rec) {
     if (distM(pos, rec.ll) < 150) return true;
@@ -1950,6 +1992,10 @@
     for (let i = 0; i < KAKERA_N; i++) { const row = Math.floor(i / 3), col = i % 3; r += `<rect x="${col * 22}" y="${row * 20}" width="22" height="20" fill="${i < done ? '#B5532F' : '#F1E3D3'}" stroke="#FFF6EE" stroke-width="1.5"/>`; }
     return `<svg viewBox="0 0 66 80"><defs><clipPath id="potc"><path d="M14 2h38l-3 8c8 6 13 16 12 30-1 16-9 30-28 38-19-8-27-22-28-38-1-14 4-24 12-30z"/></clipPath></defs><g clip-path="url(#potc)">${r}</g><path d="M14 2h38l-3 8c8 6 13 16 12 30-1 16-9 30-28 38-19-8-27-22-28-38-1-14 4-24 12-30z" fill="none" stroke="#8A3B1E" stroke-width="1.5"/></svg>`;
   }
+  const GLOSS = [['包蔵地', '土の中に遺跡が眠っている所'], ['集落', 'ムラ（人が住んでいた所）'], ['貝塚', '食べた貝のからなどを捨てた所'], ['環濠', 'ムラを囲む堀'],
+    ['埋甕', '地面に埋めた土器'], ['竪穴住居', '地面を掘り下げて建てた家'], ['方形周溝墓', '四角い溝で囲んだお墓'], ['石鏃', '石のやじり'], ['集石', '焼けた石を集めた料理のあと'],
+    ['屋敷', '江戸時代の屋敷のあと'], ['社寺', '神社やお寺のあと'], ['国史跡', '国が大切に守ると決めた遺跡']];
+  function trapOnly(s) { const f = s.f || FOUND[s.n] || '', jo = (f.match(/縄文：([^／]*)/) || [])[1] || ''; return /落とし?穴/.test(jo) && !/家の跡|住居/.test(jo); }
   // 目玉の遺跡：ひとこと見出しと「いつ／何があった／いま見られるもの」（中身は各遺跡の本文と出典から）
   const KEYCARD = {
     '動坂': ['5000年前のムラの「ごはん」がよく分かる遺跡', '約5000年前（縄文時代中期）', '貝塚のある竪穴住居と、焼けた石で料理した跡。木の実・イノシシやシカ・貝や魚の骨まで残っていた', '都立駒込病院の敷地に、貝塚をはぎ取った記念碑。出土品は文京ふるさと歴史館'],
@@ -2009,6 +2055,9 @@
     for (const e of eras) tg.appendChild(el$('span', 'tag ' + e, ERA[e]));
     box.append(tg, el$('div', 'meta', `${s.k}｜${s.a}`));
     const kc = KEYCARD[s.n];
+    if (trapOnly(s)) box.appendChild(el$('div', 'wana', '⚠ わなに注意！ ここは縄文の狩り場。落とし穴が見つかっています（いまは安全です）'));
+    { const hay = `${s.k || ''}${s.t || ''}${s.f || FOUND[s.n] || ''}`, hit = GLOSS.filter(([w]) => hay.includes(w)).slice(0, 4);
+      if (hit.length) { const kd = el$('div', 'kotoba'); kd.appendChild(el$('b', null, 'ことば ')); kd.append(hit.map(([w, m]) => `${w}＝${m}`).join('／')); box.appendChild(kd); } }
     if (kc) {
       const card = el$('div', 'keycard'); card.appendChild(el$('p', 'head', kc[0]));
       const dl = el$('dl'); [['いつ', kc[1]], ['何があった', kc[2]], ['いま見られる', kc[3]]].forEach(([a, b]) => dl.append(el$('dt', null, a), el$('dd', null, b)));
@@ -2227,10 +2276,11 @@
     }
   }
   $('nearBtn').addEventListener('click', showNear);
+  $('digBtn').addEventListener('click', () => { if (digRec) unlockGenba(digRec); });
 
 
   map.on('load', () => applyFixes());
-  try { if (localStorage.getItem('jomon_dev') === '1') window.__map = map; } catch (e) {}
+  try { if (localStorage.getItem('jomon_dev') === '1') window.__map = map; window.__autoVisit = autoVisit; } catch (e) {}
   map.on('load', () => {
     // 文京区の境（国土数値情報「行政区域データ」2020年を加工、約3mの精度に間引き）
     map.addSource('ward', {type: 'geojson', attribution: '国土数値情報（行政区域）を加工', data: {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: BUNKYO_RING}}});
@@ -2327,10 +2377,18 @@
     map.getSource('course').setData({type: 'FeatureCollection', features: coords.length > 1 ? [{type: 'Feature', properties: {road: onRoad ? 1 : 0},
       geometry: {type: 'LineString', coordinates: coords}}] : []});
   }
+  function markCourseSlopes(coords) {
+    const segD = (p, a, b) => { const k = 111320 * Math.cos(p[1] * Math.PI / 180), ax = (a[0] - p[0]) * k, ay = (a[1] - p[1]) * 111320, bx = (b[0] - p[0]) * k, by = (b[1] - p[1]) * 111320;
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9; let t = -(ax * dx + ay * dy) / L; t = Math.max(0, Math.min(1, t)); return Math.hypot(ax + t * dx, ay + t * dy); };
+    for (const m of allMarkers) if (m.type === '坂') {
+      let on = false; for (let i = 1; i < coords.length && !on; i++) if (segD(m.ll, coords[i - 1], coords[i]) < 60) on = true;
+      m.el.classList.toggle('oncourse', on && course.length > 0); if (on) m.el.dataset.n = m.name;
+    }
+  }
   async function drawCourseLine() {
     const pts = (here && course.length ? [here] : []).concat(course.map(r => r.ll));
     routeFrom = here;
-    setCourseData(pts, false);
+    setCourseData(pts, false); markCourseSlopes(course.map(r => r.ll));
     if (pts.length < 2) return;
     const key = pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(';');
     const seq = ++routeSeq;
@@ -2345,13 +2403,14 @@
     if (seq !== routeSeq) return; // 途中でコースが変わった
     const sum = document.querySelector('#course .sum');
     if (r) {
-      setCourseData(r.c, true);
+      setCourseData(r.c, true); markCourseSlopes(r.c);
       if (sum) sum.textContent = (routeFrom ? '今いる場所から' : '') + `${course.length}か所・道のり約${(r.d / 1000).toFixed(1)}km、歩いて約${Math.round(r.d / 80)}分（OpenStreetMapのデータによる目安）。` +
         (course.length > 10 ? '立ち寄り先が多いので、Googleマップで全部入らないことがあります。' : '');
     } else if (sum) sum.textContent += '（道のルートが取れなかったので、直線で表示しています）';
   }
   // おすすめコース（スポットの名前で指定）
   const COURSES = [
+    {name: '本駒込・縄文の台地めぐり', ids: ['遺跡|動坂', '神社|天祖神社（駒込）', '遺跡|駒込神明町貝塚', '神社|富士神社（駒込）', '遺跡|上富士前町', '遺跡|柳沢家駒込屋敷（六義館・六義園）跡', '遺跡|駕籠町']},
     {name: '白山・指ヶ谷・植物園へ', ids: ['神社|白山神社', '谷|指ヶ谷', '遺跡|指ヶ谷町', 'スポット|小石川植物園', '谷|千川の谷（小石川）']}
   ];
   try { course = JSON.parse(localStorage.getItem(COURSE_KEY) || '[]').map(recById).filter(Boolean); } catch (e) {}
@@ -2884,7 +2943,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13t'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13u'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3270,7 +3329,14 @@
   } catch (e) {}
   // はじめて開いた人に、短い使い方を出す
   const showIntro = () => { $('intro').style.display = 'flex'; };
-  $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} });
+  $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} seaShow(); });
+  // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
+  function seaShow() {
+    const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
+      const tm = setInterval(() => { v = Math.min(4, v + 0.25); setSea(v);
+        if (v >= 4) { clearInterval(tm); readout.textContent = ''; readout.appendChild(el$('b', null, '縄文時代、海面が今より高かったころ（目安＋4m）。青いところが海や入り江でした。いつもの坂の下が、海辺だったのです。')); } }, 180); };
+    if (map.loaded()) go(); else map.once('load', go);
+  }
   $('introBtn').addEventListener('click', showIntro);
   try { if (!localStorage.getItem('jomon_intro_v1')) showIntro(); } catch (e) { showIntro(); }
 
