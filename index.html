@@ -167,6 +167,13 @@
   #eraNote dl.env{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0 0;font-size:12px;line-height:1.45}
   #eraNote dl.env dt{font-weight:800;color:#8A3B1E;white-space:nowrap}#eraNote dl.env dd{margin:0}
   #eraNote .envsrc{font-size:10px;color:#888;margin-top:3px}
+  #eraNote .sub{display:flex;gap:6px;margin:0 0 6px}
+  #eraNote .sub button{border:1px solid var(--jo);background:#fff;color:var(--jo);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700}
+  #eraNote .sub button.on{background:var(--jo);color:#fff}
+  #eraNote.min dl.env,#eraNote.min .envsrc{display:none}
+  #eraNote::after{content:'タップでたたむ';display:block;font-size:10px;color:#999;text-align:right;margin-top:2px}
+  #eraNote.min::after{content:'タップでひらく'}
+  .seg.ep{flex-wrap:wrap}.seg.ep button small{display:block;font-size:10px;font-weight:400;opacity:.8}
   details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
@@ -355,11 +362,14 @@
       <p class="hint" id="palNote" style="font-size:12px;margin:4px 0 0"></p>
     </section>
     <section>
-      <h2>海の高さ</h2>
-      <div class="seg">
-        <button id="now">今の海（0m）</button>
-        <button id="jomon" class="on">縄文の海（目安 +4m）</button>
+      <h2>年代を選ぶと、海の高さが変わる</h2>
+      <div class="seg ep">
+        <button id="now" data-ep="now">いま</button>
+        <button id="jomon" data-ep="jo1" class="on">縄文前期<small>約6000年前</small></button>
+        <button data-ep="jo3">縄文後期の終わり<small>約3000年前</small></button>
+        <button data-ep="ya">弥生<small>約2000年前</small></button>
       </div>
+      <p class="hint" id="epNote" style="font-size:12px;margin:4px 0 0"></p>
       <details style="margin-top:6px"><summary style="font-size:12px;color:var(--ink2)">海の高さを細かく変える</summary>
       <div class="row">
         <input id="sea" type="range" min="0" max="10" step="0.5" value="4" aria-label="海面の高さ">
@@ -432,7 +442,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13x</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13y</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2149,6 +2159,7 @@
       m.el.classList.toggle('hidden', hide);
     }
   }
+  $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
     b.addEventListener('click', () => {
       eraSel = b.dataset.era;
@@ -2157,7 +2168,9 @@
       for (const [k, c] of [['旧', 'era-kyu'], ['縄', 'era-jo'], ['弥', 'era-ya']]) $('map').classList.toggle(c, eraSel === k);
       const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; if (ERA_ENV[eraSel]) { const dl = el$('dl', 'env'); for (const [a, b] of ERA_ENV[eraSel]) dl.append(el$('dt', null, a), el$('dd', null, b)); note.appendChild(dl); note.appendChild(el$('div', 'envsrc', '出典：『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモ。数字は推定')); } note.style.display = eraSel ? 'block' : 'none';
       if (eraSel) { for (const k of ['旧', '縄', '弥']) shown.add(k); const c = document.querySelector('button.chip[data-key="旧縄弥"]'); if (c) c.classList.add('on'); }
-      if (eraSel === '縄') setSea(4); else if (eraSel) setSea(0);
+      if (eraSel === '縄') { const sub = el$('div', 'sub'); for (const [id, t] of [['jo1', '前期 約6000年前'], ['jo3', '後期の終わり 約3000年前']]) { const x = el$('button', null, t); x.dataset.ep = id; x.addEventListener('click', ev => { ev.stopPropagation(); setEpoch(id); }); sub.appendChild(x); } note.insertBefore(sub, note.firstChild); }
+      if (eraSel === '縄') { setSea(4); markEp('jo1'); } else if (eraSel === '弥') { setSea(0); markEp('ya'); } else if (eraSel === '旧') { setSea(0); markEp('kyu'); }
+      note.classList.remove('min');
       filterMarkers();
     });
   }
@@ -2178,8 +2191,7 @@
   const readout = $('readout');
   function setSea(v) {
     sea = v; $('sea').value = v; $('seaOut').textContent = v + 'm';
-    $('now').classList.toggle('on', v === 0);
-    $('jomon').classList.toggle('on', v === 4);
+
     if (map.getLayer('relief')) map.setPaintProperty('relief', 'color-relief-color', relief(sea));
   }
   function setPal(v) {
@@ -2199,9 +2211,33 @@
   $('palA').addEventListener('click', () => setPal('A'));
   $('palB').addEventListener('click', () => setPal('B'));
   map.on('load', () => setPal(pal));
-  $('sea').addEventListener('input', e => setSea(Number(e.target.value)));
-  $('now').addEventListener('click', () => setSea(0));
-  $('jomon').addEventListener('click', () => setSea(4));
+  $('sea').addEventListener('input', e => { setSea(Number(e.target.value)); markEp(null); });
+  // 年代と海の高さ（目安）。縄文前期は約6000年前の海進のころ（＋4mは地図上の目安）。
+  // 縄文後期の終わりの海岸線はほぼ3mの等高線、弥生は0m付近（貝塚爽平『東京の自然史』）。下町はその後の沈下・盛土で当時の地面と違う。
+  const EPOCH = {
+    now: {era: '', sea: 0, note: 'いまの海岸線。'},
+    jo1: {era: '縄', sea: 4, note: '縄文前期、海がいちばん奥まで入りこんだころ。今より2〜3℃暖かく、谷の奥まで入り江でした（海の高さは目安）。'},
+    jo3: {era: '縄', sea: 3, note: '縄文後期の終わり。涼しくなって海が引き、海岸線はいまの標高3mあたりまで下がりました（目安）。'},
+    ya: {era: '弥', sea: 0, note: '弥生時代。海岸線はいまの0m付近。下町の地面はその後沈下したり盛土されたりして、当時とは違います。'},
+    kyu: {era: '旧', sea: 0, note: '旧石器時代の寒いころ、海面は100m以上低く、東京湾は陸地でした。この地図では、海がずっと遠くにあったことは表せません。'}
+  };
+  let curEp = 'jo1';
+  function markEp(id) {
+    curEp = id;
+    for (const b of document.querySelectorAll('.seg.ep button')) b.classList.toggle('on', b.dataset.ep === id);
+    $('epNote').textContent = id ? EPOCH[id].note : '';
+    for (const b of document.querySelectorAll('#eraNote .sub button')) b.classList.toggle('on', b.dataset.ep === id);
+  }
+  function setEpoch(id) {
+    const e = EPOCH[id]; if (!e) return;
+    const eb = [...document.querySelectorAll('#eraBar button')].find(b => b.dataset.era === e.era);
+    if (eb && eraSel !== e.era) eb.click();
+    setSea(e.sea); markEp(id);
+  }
+  for (const b of document.querySelectorAll('.seg.ep button')) b.addEventListener('click', () => setEpoch(b.dataset.ep));
+  markEp('jo1');
+
+
   // 拡大するほど高さの強調を弱める（拡大したとき、小さな段差が崖のように見えないように）
   function applyEx() {
     if (editing) return;
@@ -2962,7 +2998,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13x'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13y'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
