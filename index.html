@@ -2230,6 +2230,7 @@
 
 
   map.on('load', () => applyFixes());
+  try { if (localStorage.getItem('jomon_dev') === '1') window.__map = map; } catch (e) {}
   map.on('load', () => {
     // 文京区の境（国土数値情報「行政区域データ」2020年を加工、約3mの精度に間引き）
     map.addSource('ward', {type: 'geojson', attribution: '国土数値情報（行政区域）を加工', data: {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: BUNKYO_RING}}});
