@@ -403,7 +403,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13p</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13q</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1903,12 +1903,12 @@
     const h0 = await demAt(lng, lat); let sea = null, low = null;
     for (let k = 0; k < 8; k++) {
       const a = k * Math.PI / 4, sx = Math.sin(a), sy = Math.cos(a);
-      const h1 = await demAt(lng + sx * 120 * mLng, lat + sy * 120 * mLat);
+      const h1 = await demAt(lng + sx * 200 * mLng, lat + sy * 200 * mLat);
       if (h1 != null && h0 != null && (!low || h1 < low.h)) low = {k, h: h1};
       for (let d = 100; d <= 2500; d += 100) { const h = await demAt(lng + sx * d * mLng, lat + sy * d * mLat); if (h != null && h < 4) { if (!sea || d < sea.d) sea = {k, d}; break; } if (sea && d >= sea.d) break; }
     }
     const out = [];
-    if (low && h0 != null && h0 - low.h >= 2) out.push(`${DIR8[low.k]}を向くと、地面が下がっていきます（120m先で約${Math.round(h0 - low.h)}m低い）。その先が谷です。`);
+    if (low && h0 != null && h0 - low.h >= 2) out.push(`${DIR8[low.k]}を向くと、地面が下がっていきます（200m先で約${Math.round(h0 - low.h)}m低い）。その先が谷です。`);
     if (sea) out.push(`${DIR8[sea.k]}へ約${sea.d >= 1000 ? (sea.d / 1000).toFixed(1) + 'km' : sea.d + 'm'}進むと、いまの標高が4mより低い土地になります。縄文時代に海面がいまより高かったころ（地図の「縄文の海」の目安）、そのあたりは海や入り江だったと考えられます。`);
     else out.push('2.5km以内に、縄文の海（目安）になる低い土地はありません。海から離れた台地の奥です。');
     return out;
@@ -2875,7 +2875,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13p'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13q'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
