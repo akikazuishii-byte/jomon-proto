@@ -166,7 +166,9 @@
   .kyou li.coord{list-style:none;margin-left:-18px;background:#fff;border:1px solid #E8D2B8;border-radius:10px;padding:6px 8px}
   .kyou li.coord ul{padding-left:4px;margin:4px 0 0}.kyou li.coord ul li{list-style:none;margin:2px 0}
   .kyou .cnote{font-size:10px;color:#888;margin-top:3px}
-  .kyou .ksum p{margin:2px 0;font-size:14px;line-height:1.55}
+  .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+  .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
+  .kyou .kc b{font-size:16px}
   .kyou details.kmore summary{font-size:12px;font-weight:700;color:#8A3B1E;margin:6px 0 4px;cursor:pointer}
   .kyou .src{font-size:11px;color:#777;margin-top:6px}
   #eraNote dl.env{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0 0;font-size:12px;line-height:1.45}
@@ -449,7 +451,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zf</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zg</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3021,7 +3023,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zf'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zg'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3478,10 +3480,18 @@
     else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     box.innerHTML = '';
-    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いま${sky}・${temp}℃ → ${nowLine}` : '')));
+    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いま${sky} ${temp}℃` : '')));
     // 歩きながら読めるよう、最初は2行だけ。くわしくはたたむ
-    const sm = el$('div', 'ksum'); sm.append(el$('p', null, imaShort)); if (shortLine) sm.append(el$('p', null, shortLine + '。')); box.appendChild(sm);
-    const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく（季節・この近く・土器・コーデ）'));
+    // ひと目で分かるチップ。文章は「くわしく」の中だけ
+    const h = d.getHours(), chips = [];
+    if (nowLine) chips.push(['🌡', nowLine.replace('縄文前期なら', '')]);
+    chips.push({春: ['🐚', '貝と山菜'], 夏: ['🐟', '漁の季節'], 秋: ['🌰', '木の実'], 冬: ['🦌', '狩りの季節']}[se]);
+    chips.push((h >= 19 || h < 5) ? ['🔥', '炉を囲む夜'] : h < 9 ? ['🔥', '朝の煮炊き'] : h < 16 ? ['🏹', '仕事に出るころ'] : ['🍲', 'みんなで分ける夕方']);
+    if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['🧥', '毛皮をはおって'] : ['👕', '編布の服']);
+    chips.push({春: ['🍲', '貝のスープ'], 夏: ['🐟', '焼き魚'], 秋: ['🍪', '縄文クッキー'], 冬: ['🍲', 'シカ鍋']}[se]);
+    if (rain || snow) chips.push(['🏠', '家で手仕事']); else if (wind >= 8) chips.push(['🛶', '舟は出さない']);
+    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.append(el$('b', null, ic), tx); sm.appendChild(c); } box.appendChild(sm);
+    const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく読む'));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); dt.appendChild(ul); box.appendChild(dt);
     dt.appendChild(el$('div', 'src', '季節の恵みと土器づくり：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo。都市化と温暖化の分：気象庁「ヒートアイランド監視報告」（東京の100年あたりの上昇、季節・昼夜別）'));
   }
