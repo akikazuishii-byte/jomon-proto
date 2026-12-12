@@ -170,6 +170,7 @@
   #wxBadge{display:flex;flex-direction:column;justify-content:center;padding:0 9px 0 8px;margin-right:2px;border-right:1px solid #E2D6C0;cursor:pointer;line-height:1.1}
   #wxBadge[hidden]{display:none}
   #wxBadge .wt{font-size:15px;font-weight:800;color:#5A3A12;white-space:nowrap}
+  #wxBadge .ws{font-size:11px;font-weight:700;margin-left:4px;color:#5A3A12}
   #wxBadge .wl{font-size:9px;color:#8A3B1E;font-weight:700;white-space:nowrap}
   @media (max-width:430px){#eraBar button{padding:6px 9px;font-size:13px}}
   #ptabs{display:flex;gap:4px;padding:0 10px 6px;overflow-x:auto}
@@ -467,7 +468,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zl</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zm</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3046,7 +3047,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zl'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zm'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3459,12 +3460,13 @@
     return wxCache;
   }
   const WX_ICON = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? '❄️' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? '🌧' : c >= 95 ? '⛈' : c === 45 || c === 48 ? '🌫' : c <= 1 ? '☀️' : c === 2 ? '⛅' : '☁️';
+  const WX_TEXT = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? '雪' : c >= 95 ? '雷雨' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? '雨' : c === 45 || c === 48 ? '霧' : c <= 1 ? '晴れ' : c === 2 ? '晴れ時々くもり' : 'くもり';
   // 地図の左上：現在地の天気と、縄文の推定気温
   function renderWxBadge() {
     const b = $('wxBadge'); if (!b || !wxCache) return;
     const u = urbInfo(new Date()), base = wxCache.temperature_2m - u.v;
     const ep = (typeof eraSel !== 'undefined' && eraSel === '旧') ? ['旧石器', -7.5] : ['縄文前期', 2.5];
-    b.innerHTML = ''; b.append(el$('div', 'wt', `${WX_ICON(wxCache.weather_code)} ${Math.round(base + ep[1])}℃`), el$('div', 'wl', `${ep[0]}の推定`));
+    b.innerHTML = ''; const wt = el$('div', 'wt', `${Math.round(base + ep[1])}℃`); wt.appendChild(el$('span', 'ws', WX_TEXT(wxCache.weather_code).replace('晴れ時々くもり', '晴時々曇'))); b.append(wt, el$('div', 'wl', `${ep[0]}の推定`));
     b.title = `いまの気温 ${Math.round(wxCache.temperature_2m)}℃（現在地）から、都市の熱と近年の温暖化（${u.label}は約${u.v}℃）を引き、${ep[0]}の差（${ep[1] > 0 ? '+' : ''}${ep[1]}℃）を足した推定`;
     b.hidden = false;
   }
@@ -3520,7 +3522,7 @@
     else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     box.innerHTML = '';
-    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜今日の天気 ${WX_ICON(code)}` : '')));
+    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜今日の天気 ${WX_TEXT(code)}` : '')));
     // 歩きながら読めるよう、最初は2行だけ。くわしくはたたむ
     // ひと目で分かるチップ。文章は「くわしく」の中だけ
     const h = d.getHours(), chips = [];
