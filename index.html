@@ -2352,7 +2352,7 @@
   // メニューを閉じているときは、お知らせを小さな札で数秒だけ出す
   { const t = el$('div'); t.id = 'toast'; document.body.appendChild(t); let tm = 0;
     new MutationObserver(() => { if (!$('panel').classList.contains('min')) return; const tx = $('readout').innerText.trim(); if (!tx || tx.startsWith('地図やしるしをタップ') || tx.startsWith('今いる場所の') || tx === t.dataset.last) return; t.dataset.last = tx;
-      t.textContent = tx; t.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => t.classList.remove('on'), 5000); }).observe($('readout'), {childList: true, characterData: true, subtree: true}); }
+      t.textContent = tx; t.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => { t.classList.remove('on'); t.dataset.last = ''; }, 5000); }).observe($('readout'), {childList: true, characterData: true, subtree: true}); }
   $('fold').addEventListener('click', () => {
     const p = $('panel'); p.classList.toggle('min');
     $('fold').textContent = p.classList.contains('min') ? 'メニュー' : 'とじる';
