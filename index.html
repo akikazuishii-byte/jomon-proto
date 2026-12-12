@@ -138,6 +138,15 @@
   .keycard .head{font-weight:800;font-size:15px;line-height:1.4;margin:0 0 6px;color:#5A3A12}
   .keycard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:13px;line-height:1.5}
   .keycard dt{font-weight:700;color:#8A6416;white-space:nowrap}.keycard dd{margin:0}
+  .genba{border:1px dashed #B5532F;border-radius:10px;padding:8px 10px;margin:8px 0;background:#FFF6EE}
+  .genba.open{border-style:solid;background:#FFF1E2}
+  .genba .gh{font-weight:800;color:#8A3B1E;font-size:14px;margin-bottom:4px}
+  .genba p{margin:4px 0}
+  .genba button.devopen{display:none;font-size:11px;margin-top:4px}
+  body.dev .genba button.devopen{display:inline-block}
+  .kakera{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:6px 8px;background:#FFF6EE;border-radius:10px}
+  .kakera svg{width:64px;height:72px;flex:none}
+  .kakera b{font-size:15px}
   details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
@@ -394,7 +403,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13o</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13p</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -872,6 +881,8 @@
     for (const t of VIS_TYPES) { const n = cnt(t); if (!n) continue;
       const c = el$('div', 'vcell'); c.append(el$('b', null, `${got(t)}`), el$('span', null, `／${n}`), el$('small', null, t)); sum.appendChild(c); }
     box.appendChild(sum);
+    { const n = kakeraCount(), k = el$('div', 'kakera'); k.innerHTML = kakeraSvg(n);
+      const tx = el$('div'); tx.append(el$('b', null, `土器のかけら ${n % KAKERA_N === 0 && n ? KAKERA_N : n % KAKERA_N}／${KAKERA_N}`), el$('div', null, Math.floor(n / KAKERA_N) ? `完成した土器：${Math.floor(n / KAKERA_N)}こ` : '遺跡の近くまで行くと、1つずつ集まります。')); k.appendChild(tx); box.appendChild(k); }
     const list = allMarkers.filter(m => visited[m.id]).sort((a, b) => visited[b.id].localeCompare(visited[a.id]));
     if (!list.length) { box.appendChild(el$('p', 'empty', 'しるしの吹き出しで「行った！」を押すか、現在地をオンにして近くまで行くと、自動で記録されます。')); return; }
     const d = el$('details'); d.appendChild(el$('summary', null, `制覇したところ：${list.length}か所`));
@@ -887,6 +898,7 @@
   // 現在地から約40m以内に来たら自動で制覇
   function autoVisit(pos) {
     for (const m of allMarkers) if (VIS_TYPES.includes(m.type) && !visited[m.id] && distM(pos, m.ll) < 40) setVisited(m, true, true);
+    for (const m of allMarkers) if (m.type === '遺跡' && !genba[m.name] && nearSite(pos, m)) unlockGenba(m);
   }
   function addMarker({cls, icon, dots, ll, box, keys, name, type}) {
     const el = el$('div', 'mk ' + cls);
@@ -1874,6 +1886,67 @@
       rec.box.querySelector('.terr').appendChild(el$('div', 'src', '地図の標高データから自動で判定。しるしの位置は目安なので、実際の場所とは少し違うことがあります。'));
     } catch (e) { pEl.textContent = '地形を読みこめませんでした。'; rec.terrDone = false; }
   }
+  // 現地に行くと開く「その場の話」と、土器のかけら集め
+  const GENBA_KEY = 'jomon_genba_v1', KAKERA_N = 12;
+  let genba = {}; try { genba = JSON.parse(localStorage.getItem(GENBA_KEY) || '{}'); } catch (e) {}
+  const GENBA = {
+    '動坂': '足もとの病院の地下に、約5000年前の竪穴住居と貝塚が、いまも保存されています。敷地には、貝塚の一部をはぎ取った記念碑があります。谷を見下ろすこの台地の縁で、人びとはクルミなどの木の実、イノシシやシカ、貝や魚を食べていました。',
+    '向ヶ岡貝塚（弥生二丁目遺跡）': '明治17年（1884）、東京大学の学生たちがこのあたりの貝塚で壺を見つけました。「弥生時代」という名前は、いまあなたが立つこの町の名前から生まれたのです。',
+    '千駄木貝塚': 'このあたりの地下、住居の跡に積もった貝の層から、20歳代後半の男性の骨が見つかりました。前歯が上下でぶつかる縄文人らしいかみ合わせで、体をよく使って働いていた人だと考えられています。',
+    '団子坂上': '弥生時代（中期）、このあたりのムラのまわりには堀がめぐらされていました。坂の上から谷を見下ろして、堀の外に広がっていた景色を想像してみてください。',
+    '小石川植物園内貝塚・原町': '植物園の台地の斜面に、縄文時代の貝塚が眠っています。江戸時代には、その上に幕府の薬草園（小石川御薬園）がつくられました。',
+    '中里貝塚': '足もとの地下には、ハマグリとマガキの殻が最大4.5m以上も積もっていました。ここは縄文時代の浜辺で、貝のむき身を取る作業場だったと考えられています。'
+  };
+  const DIR8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+  async function genbaView(ll) {
+    const [lng, lat] = ll, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(lat * Math.PI / 180));
+    const h0 = await demAt(lng, lat); let sea = null, low = null;
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4, sx = Math.sin(a), sy = Math.cos(a);
+      const h1 = await demAt(lng + sx * 120 * mLng, lat + sy * 120 * mLat);
+      if (h1 != null && h0 != null && (!low || h1 < low.h)) low = {k, h: h1};
+      for (let d = 100; d <= 2500; d += 100) { const h = await demAt(lng + sx * d * mLng, lat + sy * d * mLat); if (h != null && h < 4) { if (!sea || d < sea.d) sea = {k, d}; break; } if (sea && d >= sea.d) break; }
+    }
+    const out = [];
+    if (low && h0 != null && h0 - low.h >= 2) out.push(`${DIR8[low.k]}を向くと、地面が下がっていきます（120m先で約${Math.round(h0 - low.h)}m低い）。その先が谷です。`);
+    if (sea) out.push(`${DIR8[sea.k]}へ約${sea.d >= 1000 ? (sea.d / 1000).toFixed(1) + 'km' : sea.d + 'm'}進むと、いまの標高が4mより低い土地になります。縄文時代に海面がいまより高かったころ（地図の「縄文の海」の目安）、そのあたりは海や入り江だったと考えられます。`);
+    else out.push('2.5km以内に、縄文の海（目安）になる低い土地はありません。海から離れた台地の奥です。');
+    return out;
+  }
+  function genbaOpen(rec) { return !!genba[rec.name]; }
+  async function fillGenba(rec) {
+    const g = rec.box.querySelector('.genba'); if (!g) return;
+    if (!genbaOpen(rec)) return;
+    if (g.classList.contains('open')) return;
+    g.classList.add('open'); g.innerHTML = '';
+    g.appendChild(el$('div', 'gh', `現地で開いた話（${genba[rec.name]}）`));
+    if (GENBA[rec.name]) g.appendChild(el$('p', null, GENBA[rec.name]));
+    const sub = el$('div', 'sub2', 'ここに立つと（地形からの推定）'); const pp = el$('p', null, '地形を調べています…'); g.append(sub, pp);
+    try { const lines = await genbaView(rec.ll); pp.textContent = lines.join(''); } catch (e) { pp.textContent = '地形を読みこめませんでした。'; }
+  }
+  function kakeraCount() { return Object.keys(genba).length; }
+  function unlockGenba(rec) {
+    if (genba[rec.name]) return;
+    genba[rec.name] = new Date().toISOString().slice(0, 10);
+    try { localStorage.setItem(GENBA_KEY, JSON.stringify(genba)); } catch (e) {}
+    fillGenba(rec); if (typeof renderVisited === 'function') renderVisited();
+    const n = kakeraCount(), b = $('readout');
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」で、その場の話が開きました。土器のかけらを1つ手に入れた！（${(n - 1) % KAKERA_N + 1}／${KAKERA_N}）` + (n % KAKERA_N === 0 ? ' 土器が1つ完成！' : ''))); }
+  }
+  function nearSite(pos, rec) {
+    if (distM(pos, rec.ll) < 150) return true;
+    const a = typeof areaOf === 'function' ? areaOf(rec.name) : null; if (!a) return false;
+    const rx = a[2] + 50, ry = (a[3] ?? a[2]) + 50, t = -(a[4] || 0) * Math.PI / 180, lat = a[1];
+    const x = (pos[0] - a[0]) * 111320 * Math.cos(lat * Math.PI / 180), y = (pos[1] - a[1]) * 111320;
+    const X = x * Math.cos(t) - y * Math.sin(t), Y = x * Math.sin(t) + y * Math.cos(t);
+    return (X * X) / (rx * rx) + (Y * Y) / (ry * ry) <= 1;
+  }
+  function kakeraSvg(got) {
+    const done = got % KAKERA_N === 0 && got > 0 ? KAKERA_N : got % KAKERA_N;
+    let r = '';
+    for (let i = 0; i < KAKERA_N; i++) { const row = Math.floor(i / 3), col = i % 3; r += `<rect x="${col * 22}" y="${row * 20}" width="22" height="20" fill="${i < done ? '#B5532F' : '#F1E3D3'}" stroke="#FFF6EE" stroke-width="1.5"/>`; }
+    return `<svg viewBox="0 0 66 80"><defs><clipPath id="potc"><path d="M14 2h38l-3 8c8 6 13 16 12 30-1 16-9 30-28 38-19-8-27-22-28-38-1-14 4-24 12-30z"/></clipPath></defs><g clip-path="url(#potc)">${r}</g><path d="M14 2h38l-3 8c8 6 13 16 12 30-1 16-9 30-28 38-19-8-27-22-28-38-1-14 4-24 12-30z" fill="none" stroke="#8A3B1E" stroke-width="1.5"/></svg>`;
+  }
   // 目玉の遺跡：ひとこと見出しと「いつ／何があった／いま見られるもの」（中身は各遺跡の本文と出典から）
   const KEYCARD = {
     '動坂': ['5000年前のムラの「ごはん」がよく分かる遺跡', '約5000年前（縄文時代中期）', '貝塚のある竪穴住居と、焼けた石で料理した跡。木の実・イノシシやシカ・貝や魚の骨まで残っていた', '都立駒込病院の敷地に、貝塚をはぎ取った記念碑。出土品は文京ふるさと歴史館'],
@@ -1939,6 +2012,8 @@
       if (s.t) { const dm = el$('details', 'more'); dm.append(el$('summary', null, 'くわしく読む'), el$('p', null, s.t)); box.appendChild(dm); }
     } else if (s.t) box.appendChild(el$('p', null, s.t));
     { const fd = s.f || FOUND[s.n]; if (fd) { box.appendChild(el$('div', 'sub2', '見つかったもの')); const ul = el$('ul', 'life'); for (const x of fd.split('／')) ul.appendChild(el$('li', null, x)); box.appendChild(ul); } }
+    { const g = el$('div', 'genba'); g.append(el$('div', 'gh', '🔒 現地で開く話'), el$('p', null, 'この遺跡の近く（約150m以内か、範囲の中）まで行って、現在地をオンにすると読めます。土器のかけらも1つもらえます。'));
+      const db = el$('button', 'devopen', '（開発用）現地に来たことにする'); g.appendChild(db); box.appendChild(g); g._db = db; }
     const terr = el$('div', 'terr'); terr.append(el$('div', 'sub2', '場所と地形'), el$('p', 'terrp', '地形を調べています…')); box.appendChild(terr);
     const life = explainSite(s, eras);
     if (life.length) {
@@ -1953,7 +2028,8 @@
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
     const key = s.key || s.big || !!s.dest || (typeof s.s === 'string' && s.s.includes(RK));
     const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : ''), icon: ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'});
-    { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => fillTerrain(srec)); }
+    { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
+    { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
 
   // 谷と、その谷へ下る坂。坂は位置を一つずつ確かめられないので、しるしは置かず谷の中で紹介する
@@ -2799,7 +2875,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13o'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13p'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
