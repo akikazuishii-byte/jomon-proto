@@ -35,6 +35,7 @@
   body.jomon .panel.min #minChips{display:flex;flex:1;min-width:0;gap:4px;overflow-x:auto;scrollbar-width:none}
   body.jomon .panel.min #minChips::-webkit-scrollbar{display:none}
   #minChips .kc{flex:none;display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:14px;font-size:12px;font-weight:700;color:#5A3A12;white-space:nowrap;padding:4px 9px 4px 7px}
+  #minChips .seachip{background:#1F5F86;color:#fff;border-color:#1F5F86}
   #minChips .kc svg{width:14px;height:14px;flex:none}
   body:not(.jomon) .panel.min header::before{content:'坂と谷をたどって、縄文の東京を歩く';flex:1;font-size:12px;color:var(--ink2);line-height:1.4}
   #toast{position:absolute;left:14px;right:14px;bottom:72px;z-index:30;background:rgba(43,33,24,.92);color:#fff;font-size:13px;line-height:1.5;padding:8px 12px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;max-width:400px}
@@ -505,7 +506,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14d</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14e</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3101,7 +3102,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14d'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14e'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3589,7 +3590,7 @@
     if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['coat', '毛皮をはおって'] : ['shirt', '編布の服']);
     chips.push({春: ['bowl', '貝のスープ'], 夏: ['fish', '焼き魚'], 秋: ['cookie', '縄文クッキー'], 冬: ['bowl', 'シカ鍋']}[se]);
     if (rain || snow) chips.push(['house', '家で手仕事']); else if (wind >= 8) chips.push(['boat', '舟は出さない']);
-    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm); { const mc = $('minChips'); if (mc) { mc.innerHTML = ''; mc.append(...[...sm.children].map(c => c.cloneNode(true))); mc.onclick = () => { if ($('panel').classList.contains('min')) $('fold').click(); setTab('today'); }; } }
+    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm); { const mc = $('minChips'); if (mc) { const keep = mc.querySelector('.seachip'); mc.innerHTML = ''; if (keep) mc.append(keep); mc.append(...[...sm.children].map(c => c.cloneNode(true))); mc.onclick = () => { if ($('panel').classList.contains('min')) $('fold').click(); setTab('today'); }; } }
     const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく読む'));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); dt.appendChild(ul); box.appendChild(dt);
   }
@@ -3624,7 +3625,7 @@
     if (v !== sea) setSea(v);
   }
   function waves(on) { clearInterval(waveTm); waveOn = on; if (on) { waveT0 = performance.now(); waveTm = setInterval(waveTick, 250); } }
-  let seaMk = null;
+  let seaMk = null, lastSea = null;
   async function showSea() {
     const c = (typeof here !== 'undefined' && here) ? here : map.getCenter().toArray();
     const [lng, lat] = c, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(lat * Math.PI / 180));
@@ -3634,17 +3635,22 @@
       for (let d = 150; d <= 4000; d += 150) { if (best && d >= best.d) break; const h = await demAt(lng + sx * d * mLng, lat + sy * d * mLat); if (h != null && h < 4) { best = {d, ll: [lng + sx * d * mLng, lat + sy * d * mLat], k}; break; } }
     }
     if (!best || !jomonMode) return;
+    lastSea = best;
     const dir = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'][best.k];
     if (seaMk) seaMk.remove();
     const el = el$('div', 'seamk', `縄文の海　${dir}へ約${best.d >= 1000 ? (best.d / 1000).toFixed(1) + 'km' : best.d + 'm'}`);
     seaMk = new maplibregl.Marker({element: el}).setLngLat(best.ll).addTo(map);
     map.fitBounds([[Math.min(lng, best.ll[0]), Math.min(lat, best.ll[1])], [Math.max(lng, best.ll[0]), Math.max(lat, best.ll[1])]], {padding: {top: 90, bottom: Math.min(innerHeight * 0.6, $('panel').getBoundingClientRect().height + 40), left: 50, right: 70}, pitch: 50, maxZoom: 15.5, duration: 1600});
+    { const mc = $('minChips'); if (mc) { let c = mc.querySelector('.seachip'); if (!c) { c = el$('span', 'kc seachip'); mc.prepend(c); }
+        c.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/></svg>';
+        c.append(`海 ${dir}${best.d >= 1000 ? (best.d / 1000).toFixed(1) + 'km' : best.d + 'm'}`);
+        c.onclick = ev => { ev.stopPropagation(); showSea(); }; } }
     readout.textContent = ''; readout.appendChild(el$('b', null, `いまの場所から${dir}へ約${best.d >= 1000 ? (best.d / 1000).toFixed(1) + 'km' : best.d + 'm'}進むと、縄文の海辺でした。`));
   }
   function setMode(on, anim) {
     if (on === jomonMode) return;
     const apply = () => {
-      jomonMode = on; jomonLook = on; document.body.classList.toggle('jomon', on); modeLayers(); waves(on); if (!on && seaMk) { seaMk.remove(); seaMk = null; }
+      jomonMode = on; jomonLook = on; document.body.classList.toggle('jomon', on); modeLayers(); waves(on); if (!on) { const sc = document.querySelector('#minChips .seachip'); if (sc) sc.remove(); } if (!on && seaMk) { seaMk.remove(); seaMk = null; }
       $('goJomon').textContent = on ? 'いまへ戻る' : '縄文へ行く';
       setEpoch(on ? 'jo1' : 'now'); $('eraNote').style.display = 'none'; // 説明は時代バーを押したときだけ
       if (anim) tideTo(on ? 0 : 4, on ? 4 : 0, on ? 2600 : 1800);
@@ -3669,7 +3675,7 @@
     requestAnimationFrame(step);
   }
   $('goJomon').addEventListener('click', ev => { ev.stopPropagation(); setMode(!jomonMode, true); });
-  map.on('load', () => { let m = '0'; try { m = localStorage.getItem('jomon_mode_v1') || '0'; } catch (e) {} if (m === '1') setMode(true, false); else setEpoch('now'); });
+  map.on('load', () => { let m = '0'; try { m = localStorage.getItem('jomon_mode_v1') || '0'; } catch (e) {} if (m === '1') { setMode(true, false); map.once('idle', () => showSea()); } else setEpoch('now'); });
   function seaShow() {
     const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
       const tm = setInterval(() => { v = Math.min(4, v + 0.25); setSea(v);
