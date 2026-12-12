@@ -27,9 +27,17 @@
   .panel h1{font:700 18px/1.3 var(--serif);margin:0;letter-spacing:.04em;color:var(--key)}
   .panel .sub{font-size:12px;color:var(--ink2);margin:2px 0 0}
   #fold{flex:0 0 auto;min-height:32px;padding:2px 12px;font-size:12px}
-  .body{max-height:62vh;overflow:auto;padding:4px 16px 12px}
+  .body{max-height:46vh;overflow:auto;padding:4px 16px 12px}
   .panel.min .body{display:none}
-  .panel.min header{border-bottom:0}
+  .panel.min header{border-bottom:0;padding:8px 10px;align-items:center}
+  .panel.min header .ttl{display:none}
+  #minChips{display:none}
+  body.jomon .panel.min #minChips{display:flex;flex:1;min-width:0;gap:4px;overflow-x:auto;scrollbar-width:none}
+  body.jomon .panel.min #minChips::-webkit-scrollbar{display:none}
+  #minChips .kc{flex:none;font-size:12px!important;padding:3px 8px 3px 6px!important}
+  body:not(.jomon) .panel.min header::before{content:'坂と谷をたどって、縄文の東京を歩く';flex:1;font-size:12px;color:var(--ink2);line-height:1.4}
+  #toast{position:absolute;left:14px;right:14px;bottom:72px;z-index:30;background:rgba(43,33,24,.92);color:#fff;font-size:13px;line-height:1.5;padding:8px 12px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;max-width:400px}
+  #toast.on{opacity:1;transform:none}
   section{padding:10px 0;border-bottom:1px dashed var(--line)}
   section:last-of-type{border-bottom:0}
   h2{font:700 13px/1.4 "Hiragino Sans","Noto Sans JP",sans-serif;margin:0 0 6px;color:var(--sub);letter-spacing:.08em}
@@ -376,14 +384,15 @@
 </div>
 
 <button id="digBtn" hidden></button>
-<div class="panel" id="panel">
+<div class="panel min" id="panel">
   <header>
     <div class="ttl">
       <h1>縄文の海 3D地図</h1>
       <p class="sub">坂と谷をたどって、縄文の東京を歩く｜試作</p>
     </div>
     <button id="goJomon" class="gojo">縄文へ行く</button>
-    <button id="fold" aria-label="パネルをたたむ">たたむ</button>
+    <div id="minChips" aria-hidden="true"></div>
+    <button id="fold" aria-label="メニューをひらく">メニュー</button>
   </header>
   <nav id="ptabs" role="tablist"><button data-t="today" class="on">今日</button><button data-t="map">地図</button><button data-t="walk">歩く</button><button data-t="rec">記録</button><button data-t="set">設定</button></nav>
   <div class="body">
@@ -495,7 +504,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zy</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zz</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2330,9 +2339,13 @@
     ex = Number(e.target.value); $('exOut').textContent = ex + '倍';
     exEff = null; applyEx();
   });
+  // メニューを閉じているときは、お知らせを小さな札で数秒だけ出す
+  { const t = el$('div'); t.id = 'toast'; document.body.appendChild(t); let tm = 0;
+    new MutationObserver(() => { if (!$('panel').classList.contains('min')) return; const tx = $('readout').innerText.trim(); if (!tx || tx.startsWith('地図やしるしをタップ')) return;
+      t.textContent = tx; t.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => t.classList.remove('on'), 5000); }).observe($('readout'), {childList: true, characterData: true, subtree: true}); }
   $('fold').addEventListener('click', () => {
     const p = $('panel'); p.classList.toggle('min');
-    $('fold').textContent = p.classList.contains('min') ? 'ひらく' : 'たたむ';
+    $('fold').textContent = p.classList.contains('min') ? 'メニュー' : 'とじる';
   });
 
   function showHeight(ll, label) {
@@ -3078,7 +3091,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zy'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zz'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3566,7 +3579,7 @@
     if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['coat', '毛皮をはおって'] : ['shirt', '編布の服']);
     chips.push({春: ['bowl', '貝のスープ'], 夏: ['fish', '焼き魚'], 秋: ['cookie', '縄文クッキー'], 冬: ['bowl', 'シカ鍋']}[se]);
     if (rain || snow) chips.push(['house', '家で手仕事']); else if (wind >= 8) chips.push(['boat', '舟は出さない']);
-    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm);
+    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm); { const mc = $('minChips'); if (mc) { mc.innerHTML = ''; mc.append(...[...sm.children].map(c => c.cloneNode(true))); mc.onclick = () => { if ($('panel').classList.contains('min')) $('fold').click(); setTab('today'); }; } }
     const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく読む'));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); dt.appendChild(ul); box.appendChild(dt);
   }
