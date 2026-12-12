@@ -163,6 +163,9 @@
   .kyou ul{margin:0;padding-left:18px}.kyou li{margin:3px 0;font-size:13px;line-height:1.55}
   .kyou .tg{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
   .kyou .tg.f{background:#3C6E4F;color:#fff}.kyou .tg.s{background:#B5532F;color:#fff}.kyou .tg.i{background:#7A6A9A;color:#fff}
+  .kyou li.coord{list-style:none;margin-left:-18px;background:#fff;border:1px solid #E8D2B8;border-radius:10px;padding:6px 8px}
+  .kyou li.coord ul{padding-left:4px;margin:4px 0 0}.kyou li.coord ul li{list-style:none;margin:2px 0}
+  .kyou .cnote{font-size:10px;color:#888;margin-top:3px}
   .kyou .src{font-size:11px;color:#777;margin-top:6px}
   #eraNote dl.env{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0 0;font-size:12px;line-height:1.45}
   #eraNote dl.env dt{font-weight:800;color:#8A3B1E;white-space:nowrap}#eraNote dl.env dd{margin:0}
@@ -444,7 +447,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zb</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zc</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3016,7 +3019,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zb'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zc'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3441,6 +3444,18 @@
     else if (se === '秋') li('想像', 'i', `今日は${sky || 'おだやか'}。ムラのみんなで、台地の林へ木の実を拾いに出かけたかもしれません。`);
     else if (se === '春') li('想像', 'i', `今日は${sky || 'おだやか'}。潮が引いたら、干潟へ貝をとりに行こう、という日かもしれません。`);
     else li('想像', 'i', `今日は${sky || 'おだやか'}。海がおだやかなら、丸木舟で漁に出る日かもしれません。`);
+    // 今日の縄文コーデ（服・飾り・ごはん）。事実：服は編布（カラムシ・アカソの糸、岡村『縄文の生活誌』p.180〜182、譽田 p.78〜79）、
+    // 毛皮は交易品にもなった（譽田 p.106〜107）、飾りは耳飾り・ヒスイ・コハク・貝輪・サメの歯（譽田 p.66〜69）、料理は煮る・燻す・焼く・蒸す、木の実のアク抜きと縄文クッキー（譽田 p.100〜101、岡村 p.172〜179）。
+    if (temp != null) {
+      const jt = Math.round(temp - URB_DT) + 2.5, fest = !!sekki(d) || (moonAge(d) >= 13.8 && moonAge(d) <= 15.8) || moonAge(d) <= 1 || moonAge(d) >= 28.5;
+      const fuku = jt < 8 ? 'カラムシの糸で編んだ服（編布）の上に、シカやイノシシの毛皮をはおって' : jt < 18 ? '編布の服に、朝晩は毛皮を一枚' : '編布の服一枚で。木陰を選んで歩こう';
+      const kaz = fest ? '今日は祀りの日かも。土の耳飾りに、ヒスイやコハクの玉、貝の腕輪（貝輪）で正装を' : '普段は土の耳飾りと、貝の腕輪（貝輪）くらいで身軽に';
+      const meshi = {春: '貝のスープ。アサリやハマグリを土器で煮て、ゆで汁ごと', 夏: '焼いた魚。食べきれない分は干物や燻製に', 秋: 'ドングリやトチはアク抜きして団子に。クリやクルミの粉にヤマイモをまぜた縄文クッキー', 冬: 'イノシシやシカの鍋。木の実や山菜を入れて土器でぐつぐつ'}[se];
+      const co = el$('li', 'coord'); co.append(el$('span', 'tg i', 'おすすめ'), el$('b', null, `今日の縄文コーデ（縄文前期なら約${Math.round(jt)}℃）`));
+      const cul = el$('ul'); [['服', fuku], ['飾り', kaz], ['ごはん', meshi]].forEach(([a, b]) => { const l = el$('li'); l.append(el$('b', null, a + '：'), b); cul.appendChild(l); });
+      co.appendChild(cul); co.appendChild(el$('div', 'cnote', '服・飾り・料理の種類は資料にあるもの。今日の組み合わせは想像です。'));
+      items.push(co);
+    }
     // 土器づくり（事実：縄文の生活誌 第五章の粘土採掘・秋の土器づくり、知られざる縄文ライフ p.96〜97 のカレンダー中央の土器づくり）
     li('土器', 'f', '縄文土器は、粘土をひものようにして積み上げて形を作り、縄を転がして模様をつけ、よく乾かしてから野焼きで焼きました。粘土は近くの土を掘ってとりました（多摩ニュータウンでは数百の採掘穴）。');
     if (rain || snow) li('想像', 'i', '雨の日は、粘土をこねて形を作っておく日。焼くのは、乾いた晴れの日まで待ったかもしれません。');
