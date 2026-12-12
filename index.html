@@ -2298,7 +2298,7 @@
   function setPal(v) {
     pal = v; try { localStorage.setItem(PAL_KEY, v); } catch (e) {}
     $('palA').classList.toggle('on', v === 'A'); $('palB').classList.toggle('on', v === 'B');
-    $('palNote').textContent = v === 'B' ? '低い谷ほど濃い青緑、高い台地ほど明るい黄緑。5mごとに色が変わります。' : '標高ごとの土の色。海だけ青で見せます。';
+    $('palNote').textContent = v === 'B' ? '青いところだけが海。低い谷ほど深い緑、高い台地ほど明るい黄色です。' : '標高ごとの土の色。海だけ青で見せます。';
     if (!map.getLayer('relief')) return;
     map.setPaintProperty('relief', 'color-relief-color', relief(sea));
     map.setPaintProperty('relief', 'color-relief-opacity', v === 'B'
