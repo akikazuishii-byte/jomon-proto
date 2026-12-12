@@ -94,6 +94,14 @@
   .fixtools{display:none;margin-top:8px;padding-top:4px;border-top:1px dashed var(--line)}
   body.editing .fixtools{display:block}
   .areatools{margin-top:8px}
+  #eraBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:15;display:flex;gap:0;background:rgba(255,252,244,.95);
+    border:1px solid #9C8F6C;border-radius:20px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  #eraBar button{border:0;background:transparent;border-radius:17px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:700;color:var(--ink)}
+  #eraBar button.kyu{color:var(--kyu)}#eraBar button.jo{color:var(--jo)}#eraBar button.ya{color:var(--ya)}
+  #eraBar button.on{background:var(--ink);color:#fff}#eraBar button.kyu.on{background:var(--kyu)}#eraBar button.jo.on{background:var(--jo)}#eraBar button.ya.on{background:var(--ya)}
+  #eraNote{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:15;max-width:86vw;background:rgba(255,252,244,.95);border-radius:10px;
+    padding:6px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;text-align:center}
+  body.editing #eraBar,body.editing #eraNote{display:none}
   #drawBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:20;background:var(--base);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:13px;max-width:92vw}
   #drawBar .btns{display:flex;gap:6px;margin-top:6px}
   #drawBar button{flex:1}
@@ -152,7 +160,7 @@
   .dai small{display:block;font-size:10px;letter-spacing:.1em;font-weight:400;text-align:center;color:#6b6a35}
   #map.far .dai{font-size:15px}
   #map.dai-off .dai{display:none}
-  #map.z15 .mk.jo:not(.key),#map.z15 .mk.ya:not(.key),#map.z15 .mk.kyu:not(.key){display:none}
+  #map.z15:not(.era) .mk.jo:not(.key),#map.z15:not(.era) .mk.ya:not(.key),#map.z15:not(.era) .mk.kyu:not(.key){display:none}
   #map.z16 .mk.saka:not(.cand){display:none}
   body.editing #map .mk.saka{display:inline-flex}
   /* 地図の上のしるしは地図ライブラリが位置を決めるので absolute に戻す（relative だとずれて動く） */
@@ -230,6 +238,10 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="eraBar" role="group" aria-label="時代で見る">
+  <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
+</div>
+<div id="eraNote"></div>
 <div id="drawBar" style="display:none"><div id="drawMsg"></div><div class="btns"><button id="drawDone" class="primary">完了</button><button id="drawUndo">1点戻す</button><button id="drawCancel">やめる</button></div></div>
 
 <div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
@@ -345,7 +357,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12m</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12n</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1780,8 +1792,31 @@
     rec.el.appendChild(el$('span', 'lbl', g.n.replace(/（.*?）/, '')));
   }
 
+  // 時代で見る：選んだ時代の遺跡だけを、引いて見ているときも全部出す（歴史館の地形模型の「縄文／弥生の遺跡分布」のように）
+  let eraSel = '';
+  const ERA_NOTE = {
+    旧: '旧石器時代（文京区では約3万年前〜）。氷河期で今より寒く、海は今よりずっと低く遠くにありました（地図の海は今の高さで表示）。台地の上で石器を作り、けものを追って移動していました。',
+    縄: '縄文時代（約1万6千年前〜2千数百年前）。海が谷の奥まで入りこみ、台地の縁にムラや貝塚ができました。本郷台の東の崖や、谷田川ぞいに多く並びます。',
+    弥: '弥生時代（約2千数百年前〜1千7百年前ごろ）。文京区の弥生の遺跡は後期（約1900〜1700年前）のもので、本郷台の東側（千駄木・弥生・湯島）に集まっています。「弥生」の名は、弥生町で見つかった土器から。'
+  };
   function filterMarkers() {
-    for (const m of allMarkers) if (m.keys) m.el.classList.toggle('hidden', !m.keys.some(k => shown.has(k)));
+    for (const m of allMarkers) {
+      if (!m.keys) continue;
+      let hide = !m.keys.some(k => shown.has(k));
+      if (!hide && eraSel && m.type === '遺跡') hide = !m.keys.includes(eraSel);
+      m.el.classList.toggle('hidden', hide);
+    }
+  }
+  for (const b of document.querySelectorAll('#eraBar button')) {
+    b.addEventListener('click', () => {
+      eraSel = b.dataset.era;
+      for (const x of document.querySelectorAll('#eraBar button')) x.classList.toggle('on', x === b);
+      $('map').classList.toggle('era', !!eraSel);
+      const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; note.style.display = eraSel ? 'block' : 'none';
+      if (eraSel) { for (const k of ['旧', '縄', '弥']) shown.add(k); const c = document.querySelector('button.chip[data-key="旧縄弥"]'); if (c) c.classList.add('on'); }
+      if (eraSel === '縄') setSea(4); else if (eraSel) setSea(0);
+      filterMarkers();
+    });
   }
   for (const b of document.querySelectorAll('button.chip')) {
     b.addEventListener('click', () => {
@@ -2566,7 +2601,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12m'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12n'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
