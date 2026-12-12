@@ -132,8 +132,9 @@
   .fixmsg{font-size:11.5px;color:var(--key);margin-top:4px}
   .mk.story{background:var(--key);border-color:var(--gold);width:32px;height:32px}
   .mk.start{background:var(--ink);border-color:var(--gold)}
-  .mk.big{width:36px;height:36px;border:3px solid var(--gold)}
-  .mk.big svg{width:21px;height:21px}
+  .mk.big{width:46px;height:46px;border:4px solid #D9A62E;box-shadow:0 0 0 5px rgba(217,166,46,.35),0 3px 10px rgba(0,0,0,.35);z-index:3}
+  .mk.big svg{width:26px;height:26px}
+  .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
     border-width:1.5px;font:700 12px/1 var(--serif);letter-spacing:.06em}
   #near .mk.area .lbl{display:none}
@@ -388,7 +389,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13j</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13k</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -753,7 +754,7 @@
     for (const r of allMarkers) {
       if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (!a) continue;
       const k = r.keys.includes('縄') ? '縄' : r.keys.includes('弥') ? '弥' : '旧';
-      fs.push({type: 'Feature', properties: {c: AREA_COL[k], n: r.name}, geometry: {type: 'Polygon', coordinates: ellipsePoly([a[0], a[1]], a[2], a[3] ?? a[2], a[4] || 0)}});
+      fs.push({type: 'Feature', properties: {c: /\bbig\b/.test(r.cls) ? '#D9A62E' : AREA_COL[k], n: r.name, b: /\bbig\b/.test(r.cls) ? 1 : 0}, geometry: {type: 'Polygon', coordinates: ellipsePoly([a[0], a[1]], a[2], a[3] ?? a[2], a[4] || 0)}});
     }
     src.setData({type: 'FeatureCollection', features: fs});
   }
@@ -885,6 +886,7 @@
   function addMarker({cls, icon, dots, ll, box, keys, name, type}) {
     const el = el$('div', 'mk ' + cls);
     el.innerHTML = iconSvg(icon) + (dots && dots.length ? '<span class="dots">' + dots.map(d => `<i class="${d}"></i>`).join('') + '</span>' : '');
+    if (/\bbig\b/.test(cls)) el.insertAdjacentHTML('beforeend', '<span class="tag">★ ' + name.replace(/（.*?）/, '') + (/貝塚|遺跡/.test(name) ? '' : '遺跡') + '</span>');
     el.setAttribute('role', 'button'); el.setAttribute('aria-label', name);
     const popup = new maplibregl.Popup({offset: 14, maxWidth: '300px'}).setDOMContent(box);
     if (popup.on) popup.on('open', () => document.body.classList.add('popopen')); if (popup.on) popup.on('close', () => { setTimeout(() => { if (!document.querySelector('.maplibregl-popup')) document.body.classList.remove('popopen'); }, 0); });
@@ -2130,8 +2132,9 @@
   map.on('load', () => applyFixes());
   map.on('load', () => {
     map.addSource('areas', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addLayer({id: 'area-fill', type: 'fill', source: 'areas', paint: {'fill-color': ['get', 'c'], 'fill-opacity': 0.16}});
-    map.addLayer({id: 'area-line', type: 'line', source: 'areas', paint: {'line-color': ['get', 'c'], 'line-width': 1.6, 'line-opacity': 0.8, 'line-dasharray': [3, 2]}});
+    map.addLayer({id: 'area-fill', type: 'fill', source: 'areas', paint: {'fill-color': ['get', 'c'], 'fill-opacity': ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]}});
+    map.addLayer({id: 'area-line-big', type: 'line', source: 'areas', filter: ['==', ['get', 'b'], 1], paint: {'line-color': '#B8860B', 'line-width': 3, 'line-opacity': 0.95}});
+    map.addLayer({id: 'area-line', type: 'line', source: 'areas', filter: ['!=', ['get', 'b'], 1], paint: {'line-color': ['get', 'c'], 'line-width': 1.6, 'line-opacity': 0.8, 'line-dasharray': [3, 2]}});
     applyAreas();
   });
   // 立ち上げたら現在地から始める（許可されなかったときは、いつもの文京区の眺めのまま）
@@ -2272,7 +2275,7 @@
     $('hereBtn').disabled = !(editing && here && picked);
     document.body.classList.toggle('editing', editing);
     if (!editing) { abRec = null; syncAreaBar(); }
-    if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : 0.16); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
+    if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]); map.setLayoutProperty('area-line-big', 'visibility', editing ? 'none' : 'visible'); map.setFilter('area-line', editing ? null : ['!=', ['get', 'b'], 1]); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
     $('addBox').style.display = editing ? 'block' : 'none';
     if (!editing) revStop();
     if (typeof renderSlopeLines === 'function') { if (editing) slopeMarkersToPoints(); else renderSlopeLines(); }
@@ -2776,7 +2779,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13j'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13k'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
