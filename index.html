@@ -32,7 +32,7 @@
   .panel.min header{border-bottom:0}
   section{padding:10px 0;border-bottom:1px dashed var(--line)}
   section:last-of-type{border-bottom:0}
-  h2{font:700 13px/1.4 var(--serif);margin:0 0 6px;color:var(--sub);letter-spacing:.08em}
+  h2{font:700 13px/1.4 "Hiragino Sans","Noto Sans JP",sans-serif;margin:0 0 6px;color:var(--sub);letter-spacing:.08em}
   .row{display:flex;align-items:center;gap:10px;margin:4px 0}
   .row input[type=range]{flex:1;height:32px;accent-color:var(--key)}
   .row output{flex:0 0 3.4em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--key)}
@@ -50,13 +50,13 @@
   #readout{font-size:13px;margin:0}
   #readout b{color:var(--key)}
   #terrain{font-size:13px;margin:4px 0 0;line-height:1.6}
-  #terrain b{font-family:var(--serif);color:var(--sub)}
+  #terrain b{color:var(--sub)}
   /* 地図に出すもの（凡例をかねたスイッチ） */
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 5px;min-height:38px;opacity:.45}
   .chip.on{opacity:1;background:#FFFCF4;color:var(--ink);border-color:#9C8F6C}
   .chip .mk{pointer-events:none}
-  .note{font-size:11px;color:#6E6A58;margin:8px 0 0;line-height:1.5}
+  .note{font-size:12px;color:#6E6A58;margin:8px 0 0;line-height:1.5}
   details summary{cursor:pointer;font:700 13px/1.4 var(--serif);color:var(--sub);letter-spacing:.08em;padding:4px 0}
   /* しるし（ピン）：色だけでなく文字でも区別する */
   .mk{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
@@ -125,7 +125,7 @@
   .areatools .row{display:flex;align-items:center;gap:8px}
   .areatools a.gm{margin-top:4px}
   .fixtools a.gm{display:block;text-align:center;padding:8px;border-radius:999px;border:1px solid var(--key);color:var(--key);text-decoration:none;font-weight:700;font-size:13px}
-  .fixhelp{font-size:11px;color:var(--ink2);margin:6px 0}
+  .fixhelp{font-size:12px;color:var(--ink2);margin:6px 0}
   .pasterow{display:flex;gap:6px}
   .pasterow input{flex:1;min-width:0;font-size:14px;padding:6px 8px;border:1px solid #C9BD9C;border-radius:8px}
   .pasterow button{min-height:36px;padding:0 10px;font-size:12px}
@@ -138,17 +138,17 @@
   .keycard .head{font-weight:800;font-size:15px;line-height:1.4;margin:0 0 6px;color:#5A3A12}
   .keycard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:13px;line-height:1.5}
   .keycard dt{font-weight:700;color:#8A6416;white-space:nowrap}.keycard dd{margin:0}
-  .genba{border:1px dashed #B5532F;border-radius:10px;padding:8px 10px;margin:8px 0;background:#FFF6EE}
+  .genba{border:1px dashed #8A6A44;border-radius:10px;padding:8px 10px;margin:8px 0;background:#FFF6EE}
   .genba.open{border-style:solid;background:#FFF1E2}
   .genba .gh{font-weight:800;color:#8A3B1E;font-size:14px;margin-bottom:4px}
   .genba p{margin:4px 0}
-  .genba button.devopen{display:none;font-size:11px;margin-top:4px}
+  .genba button.devopen{display:none;font-size:12px;margin-top:4px}
   body.dev .genba button.devopen{display:inline-block}
   .kakera{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:6px 8px;background:#FFF6EE;border-radius:10px}
   .kakera svg{width:64px;height:72px;flex:none}
   .kakera b{font-size:15px}
   #digBtn{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:60;border:0;border-radius:28px;padding:14px 22px;
-    font-size:17px;font-weight:800;color:#fff;background:#B5532F;box-shadow:0 0 0 6px rgba(217,166,46,.45),0 6px 18px rgba(0,0,0,.35);white-space:nowrap;animation:digpulse 1.6s ease-in-out infinite}
+    font-size:17px;font-weight:800;color:#fff;background:#2B2118;box-shadow:0 0 0 6px rgba(217,166,46,.45),0 6px 18px rgba(0,0,0,.35);white-space:nowrap;animation:digpulse 1.6s ease-in-out infinite}
   #digBtn[hidden]{display:none}
   @keyframes digpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
   .kotoba{font-size:12px;line-height:1.55;color:#5a5a50;background:#F6F1E4;border-radius:8px;padding:5px 8px;margin:4px 0 6px}
@@ -157,21 +157,21 @@
   .yatte{margin:6px 0 0;padding-left:18px}.yatte li{margin:2px 0}
   #map .mk.saka.oncourse{display:inline-flex!important}
   .mk.saka.oncourse::after{content:attr(data-n);position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:4px;white-space:nowrap;
-    background:rgba(122,90,58,.92);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;pointer-events:none}
+    background:rgba(122,90,58,.92);color:#fff;font-size:12px;font-weight:700;padding:1px 6px;border-radius:8px;pointer-events:none}
   .kyou{background:#FFF6EE;border-radius:12px;padding:8px 10px!important}
   .kyou .kh{font-weight:800;color:#8A3B1E;margin:2px 0 6px}
   .kyou ul{margin:0;padding-left:18px}.kyou li{margin:3px 0;font-size:13px;line-height:1.55}
-  .kyou .tg{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
-  .kyou .tg.f{background:#3C6E4F;color:#fff}.kyou .tg.s{background:#B5532F;color:#fff}.kyou .tg.i{background:#7A6A9A;color:#fff}
+  .kyou .tg{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
+  .kyou .tg.f{background:#3C6E4F;color:#fff}.kyou .tg.s{background:#8A6A44;color:#fff}.kyou .tg.i{background:#7A6A9A;color:#fff}
   .kyou li.coord{list-style:none;margin-left:-18px;background:#fff;border:1px solid #E8D2B8;border-radius:10px;padding:6px 8px}
   .kyou li.coord ul{padding-left:4px;margin:4px 0 0}.kyou li.coord ul li{list-style:none;margin:2px 0}
-  .kyou .cnote{font-size:10px;color:#888;margin-top:3px}
+  .kyou .cnote{font-size:12px;color:#888;margin-top:3px}
   .mk.wana{border-radius:7px;border-color:#F2C46B}
   #wxBadge{display:flex;flex-direction:column;justify-content:center;padding:0 9px 0 8px;margin-right:2px;border-right:1px solid #E2D6C0;cursor:pointer;line-height:1.1}
   #wxBadge[hidden]{display:none}
   #wxBadge .wt{font-size:15px;font-weight:800;color:#5A3A12;white-space:nowrap}
-  #wxBadge .ws{font-size:11px;font-weight:700;margin-left:4px;color:#5A3A12}
-  #wxBadge .wl{font-size:9px;color:#8A3B1E;font-weight:700;white-space:nowrap}
+  #wxBadge .ws{font-size:12px;font-weight:700;margin-left:4px;color:#5A3A12}
+  #wxBadge .wl{font-size:11px;color:#8A3B1E;font-weight:700;white-space:nowrap}
   @media (max-width:430px){#eraBar button{padding:6px 9px;font-size:13px}}
   #ptabs{display:flex;gap:4px;padding:0 10px 6px;overflow-x:auto}
   #ptabs button{flex:1;border:0;background:#EFE6D2;color:var(--ink);border-radius:14px;padding:6px 0;font-size:13px;font-weight:700;white-space:nowrap}
@@ -182,21 +182,21 @@
   .panel:not([data-tab="today"]) .here{display:none}
   .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
-  .kyou .kc b{font-size:16px}
+  .kyou .kc svg{width:16px;height:16px;flex:none}
   .kyou details.kmore summary{font-size:12px;font-weight:700;color:#8A3B1E;margin:6px 0 4px;cursor:pointer}
-  .kyou .src{font-size:11px;color:#777;margin-top:6px}
+  .kyou .src{font-size:12px;color:#777;margin-top:6px}
   #eraNote dl.env{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0 0;font-size:12px;line-height:1.45}
   #eraNote dl.env dt{font-weight:800;color:#8A3B1E;white-space:nowrap}#eraNote dl.env dd{margin:0}
-  #eraNote .envsrc{font-size:10px;color:#888;margin-top:3px}
+  #eraNote .envsrc{font-size:12px;color:#888;margin-top:3px}
   #eraNote .etemp{margin-top:5px;font-size:12px;font-weight:800;color:#7A3B00;background:#FFE7C2;border-radius:8px;padding:3px 7px}
   #eraNote.min .etemp{display:none}
   #eraNote .sub{display:flex;gap:6px;margin:0 0 6px}
   #eraNote .sub button{border:1px solid var(--jo);background:#fff;color:var(--jo);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700}
   #eraNote .sub button.on{background:var(--jo);color:#fff}
   #eraNote.min dl.env,#eraNote.min .envsrc{display:none}
-  #eraNote::after{content:'タップでたたむ';display:block;font-size:10px;color:#999;text-align:right;margin-top:2px}
+  #eraNote::after{content:'タップでたたむ';display:block;font-size:12px;color:#999;text-align:right;margin-top:2px}
   #eraNote.min::after{content:'タップでひらく'}
-  .seg.ep{flex-wrap:wrap}.seg.ep button small{display:block;font-size:10px;font-weight:400;opacity:.8}
+  .seg.ep{flex-wrap:wrap}.seg.ep button small{display:block;font-size:12px;font-weight:400;opacity:.8}
   details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
@@ -205,8 +205,8 @@
   #near .mk.area{width:28px;padding:0;justify-content:center}
   ul.slopes{margin:2px 0 0;padding:0;list-style:none;font-size:12.5px}
   ul.slopes li{padding:6px 0;border-top:1px dotted var(--line)}
-  ul.slopes b{font-family:var(--serif);display:block}
-  ul.slopes .where{display:block;font-size:11px;color:var(--ink2)}
+  ul.slopes b{display:block}
+  ul.slopes .where{display:block;font-size:12px;color:var(--ink2)}
   .mk.cand{width:auto;height:26px;border-radius:13px;padding:0 9px 0 3px;gap:3px;background:#FFFAF0;border:2px dashed #7A5A3A;
     font:700 12px/1 var(--serif);color:#7A5A3A;opacity:.92}
   .mk.cand svg{stroke:#7A5A3A}
@@ -215,9 +215,9 @@
     color:var(--ink);font:700 11px/16px sans-serif;text-align:center;border:1.5px solid #FFFAF0}
   .vsum{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
   .vcell{flex:1 0 54px;background:#FFFCF4;border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:center;line-height:1.2}
-  .vcell b{font:700 18px var(--serif);color:var(--key)} .vcell span{font-size:11px;color:var(--ink2)} .vcell small{display:block;font-size:11px;color:var(--sub)}
+  .vcell b{font:700 18px var(--serif);color:var(--key)} .vcell span{font-size:12px;color:var(--ink2)} .vcell small{display:block;font-size:12px;color:var(--sub)}
   #visited .item{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
-  #visited .item .nm{flex:1} #visited .item .ds{font-size:11px;color:var(--ink2)}
+  #visited .item .nm{flex:1} #visited .item .ds{font-size:12px;color:var(--ink2)}
   #visited .empty{font-size:12px;color:var(--ink2);margin:0}
   button.add.vis.in{background:var(--gold);border-color:var(--gold);color:var(--ink)}
   .mk.photo::before{content:'';position:absolute;right:-5px;top:-5px;width:11px;height:11px;border-radius:3px;background:#fff;border:2px solid var(--key)}
@@ -229,7 +229,7 @@
   #album .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
   #album figure{margin:0;cursor:pointer}
   #album img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
-  #album figcaption{font-size:10.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #album figcaption{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #album .empty{font-size:12px;color:var(--ink2);margin:6px 0 0}
   .photoview{position:fixed;inset:0;background:rgba(20,24,26,.92);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
   .photoview img{max-width:100%;max-height:78vh;border-radius:8px}
@@ -245,7 +245,7 @@
   .mk.visited.big{border-color:#D9A62E}
   .dai{pointer-events:none;font-family:var(--serif);font-weight:700;font-size:20px;letter-spacing:.35em;color:#4a4812;
     text-shadow:0 0 3px #fffbe6,0 0 3px #fffbe6,0 0 6px #fffbe6;white-space:nowrap;opacity:.9}
-  .dai small{display:block;font-size:10px;letter-spacing:.1em;font-weight:400;text-align:center;color:#6b6a35}
+  .dai small{display:block;font-size:11px;letter-spacing:.1em;font-weight:400;text-align:center;color:#6b6a35}
   #map.far .dai{font-size:15px}
   #map.dai-off .dai{display:none}
   #map.z15:not(.era) .mk.jo:not(.key):not(.visited),#map.z15:not(.era) .mk.ya:not(.key):not(.visited),#map.z15:not(.era) .mk.kyu:not(.key):not(.visited){display:none}
@@ -261,20 +261,20 @@
   .pop{padding:10px 14px 12px;border-top:5px solid var(--key);max-height:58vh;overflow:auto}
   .pop.kyu{border-top-color:var(--kyu)}.pop.jo{border-top-color:var(--jo)}.pop.ya{border-top-color:var(--ya)}
   .pop.saka{border-top-color:var(--saka)}.pop.tani{border-top-color:var(--tani)}
-  .pop .kind{font-size:11px;color:var(--ink2);letter-spacing:.08em}
+  .pop .kind{font-size:12px;color:var(--ink2);letter-spacing:.08em}
   .pop h3{font:700 16px/1.4 var(--serif);margin:0 28px 4px 0}
   .pop h3 small{font:400 11px var(--serif);color:var(--ink2);margin-left:6px}
   .pop .meta{font-size:12px;color:var(--ink2)}
   .pop p{margin:6px 0 0}
   .tags{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
-  .tag{font-size:11px;padding:1px 7px;border-radius:6px;color:#fff}
+  .tag{font-size:12px;padding:1px 7px;border-radius:6px;color:#fff}
   .tag.旧{background:var(--kyu)}.tag.縄{background:var(--jo)}.tag.弥{background:var(--ya)}
   .sub2{font:700 12px/1.4 var(--serif);margin:10px 0 2px;color:var(--sub);letter-spacing:.06em}
   ul.life{margin:0;padding-left:1.1em;font-size:12.5px}
   ul.life li{margin:1px 0}
   a.walk{display:block;text-align:center;margin-top:10px;padding:9px 10px;border-radius:999px;background:var(--key);color:#fff;
     text-decoration:none;font-size:13px;font-weight:700}
-  .src{font-size:10.5px;color:#7A7766;margin-top:8px;line-height:1.45}
+  .src{font-size:12px;color:#7A7766;margin-top:8px;line-height:1.45}
   /* 近くのスポット */
   #near{max-height:30vh;overflow:auto;margin-top:6px}
   #near .item{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
@@ -476,7 +476,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zo</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zp</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3055,7 +3055,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zo'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zp'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3478,6 +3478,8 @@
     b.title = `いまの気温 ${Math.round(wxCache.temperature_2m)}℃（現在地）から、都市の熱と近年の温暖化（${u.label}は約${u.v}℃）を引き、${ep[0]}の差（${ep[1] > 0 ? '+' : ''}${ep[1]}℃）を足した推定`;
     b.hidden = false;
   }
+  const KC_ICON = {"temp": "<path d=\"M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0Z\"/><path d=\"M12 9v7\"/>", "shell": "<path d=\"M4 15c0-5 3.6-9 8-9s8 4 8 9H4Z\"/><path d=\"M12 6v9M8 7.5 9.5 15M16 7.5 14.5 15M5.5 10.5 7 15M18.5 10.5 17 15\"/>", "fish": "<path d=\"M3 12c3-4 9-5 13 0-4 5-10 4-13 0Z\"/><path d=\"M16 12l5-3.5v7Z\"/><circle cx=\"8\" cy=\"11\" r=\".8\"/>", "nut": "<path d=\"M12 4c4 0 6 3 6 7 0 5-3 9-6 9s-6-4-6-9c0-4 2-7 6-7Z\"/><path d=\"M7 9h10M12 4V2\"/>", "deer": "<path d=\"M8 3v4l-3 2M8 5h-3M16 3v4l3 2M16 5h3M8 7c0 3 1 5 4 5s4-2 4-5\"/><path d=\"M12 12v8\"/>", "fire": "<path d=\"M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 1.5-2 1.5-3 2 2 2.5 4 2.5 7 0 3-2 6-6 6Z\"/>", "bow": "<path d=\"M6 3c6 3 6 15 0 18M6 3v18M3 12h16M16 9l3 3-3 3\"/>", "bowl": "<path d=\"M3 11h18c0 5-4 8-9 8s-9-3-9-8Z\"/><path d=\"M8 4c0 2 1 2 1 4M12 3c0 2 1 2 1 4M16 4c0 2 1 2 1 4\"/>", "coat": "<path d=\"M9 3 5 5 3 11l3 1v9h12v-9l3-1-2-6-4-2-3 3Z\"/>", "shirt": "<path d=\"M9 3 4 6l2 4 2-1v12h8V9l2 1 2-4-5-3c0 2-1.3 3-3 3S9 5 9 3Z\"/>", "house": "<path d=\"M3 13 12 4l9 9M6 11v9h12v-9\"/>", "boat": "<path d=\"M2 14h20l-3 5H5Z\"/><path d=\"M12 14V4M12 4l6 8H12\"/>", "cookie": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"9\" cy=\"10\" r=\".9\"/><circle cx=\"14\" cy=\"9\" r=\".9\"/><circle cx=\"13\" cy=\"14\" r=\".9\"/>"};
+  const kcSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KC_ICON[k] || ''}</svg>`;
   async function renderKyou() {
     const box = $('kyou'); if (!box) return;
     const d = new Date(), se = kyouSeason(d), S = KYOU_SEASON[se];
@@ -3534,13 +3536,13 @@
     // 歩きながら読めるよう、最初は2行だけ。くわしくはたたむ
     // ひと目で分かるチップ。文章は「くわしく」の中だけ
     const h = d.getHours(), chips = [];
-    if (nowLine) chips.push(['🌡', '縄文前期 ' + nowLine.replace('縄文前期なら約', '')]);
-    chips.push({春: ['🐚', '貝と山菜'], 夏: ['🐟', '漁の季節'], 秋: ['🌰', '木の実'], 冬: ['🦌', '狩りの季節']}[se]);
-    chips.push((h >= 19 || h < 5) ? ['🔥', '炉を囲む夜'] : h < 9 ? ['🔥', '朝の煮炊き'] : h < 16 ? ['🏹', '仕事に出るころ'] : ['🍲', 'みんなで分ける夕方']);
-    if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['🧥', '毛皮をはおって'] : ['👕', '編布の服']);
-    chips.push({春: ['🍲', '貝のスープ'], 夏: ['🐟', '焼き魚'], 秋: ['🍪', '縄文クッキー'], 冬: ['🍲', 'シカ鍋']}[se]);
-    if (rain || snow) chips.push(['🏠', '家で手仕事']); else if (wind >= 8) chips.push(['🛶', '舟は出さない']);
-    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.append(el$('b', null, ic), tx); sm.appendChild(c); } box.appendChild(sm);
+    if (nowLine) chips.push(['temp', '縄文前期 ' + nowLine.replace('縄文前期なら約', '')]);
+    chips.push({春: ['shell', '貝と山菜'], 夏: ['fish', '漁の季節'], 秋: ['nut', '木の実'], 冬: ['deer', '狩りの季節']}[se]);
+    chips.push((h >= 19 || h < 5) ? ['fire', '炉を囲む夜'] : h < 9 ? ['fire', '朝の煮炊き'] : h < 16 ? ['bow', '仕事に出るころ'] : ['bowl', 'みんなで分ける夕方']);
+    if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['coat', '毛皮をはおって'] : ['shirt', '編布の服']);
+    chips.push({春: ['bowl', '貝のスープ'], 夏: ['fish', '焼き魚'], 秋: ['cookie', '縄文クッキー'], 冬: ['bowl', 'シカ鍋']}[se]);
+    if (rain || snow) chips.push(['house', '家で手仕事']); else if (wind >= 8) chips.push(['boat', '舟は出さない']);
+    const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm);
     const dt = el$('details', 'kmore'); dt.appendChild(el$('summary', null, 'くわしく読む'));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); dt.appendChild(ul); box.appendChild(dt);
   }
