@@ -506,7 +506,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14e</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14f</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3102,7 +3102,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14e'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14f'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3640,7 +3640,9 @@
     if (seaMk) seaMk.remove();
     const el = el$('div', 'seamk', `縄文の海　${dir}へ約${best.d >= 1000 ? (best.d / 1000).toFixed(1) + 'km' : best.d + 'm'}`);
     seaMk = new maplibregl.Marker({element: el}).setLngLat(best.ll).addTo(map);
-    map.fitBounds([[Math.min(lng, best.ll[0]), Math.min(lat, best.ll[1])], [Math.max(lng, best.ll[0]), Math.max(lat, best.ll[1])]], {padding: {top: 90, bottom: Math.min(innerHeight * 0.6, $('panel').getBoundingClientRect().height + 40), left: 50, right: 70}, pitch: 50, maxZoom: 15.5, duration: 1600});
+    // 海辺の一点だけでなく、その先の海の広がりまで入るように、同じ方角へ1.5km先まで含めて引く
+    const a2 = best.k * Math.PI / 8, far = [best.ll[0] + Math.sin(a2) * 1500 * mLng, best.ll[1] + Math.cos(a2) * 1500 * mLat];
+    map.fitBounds([[Math.min(lng, far[0]), Math.min(lat, far[1])], [Math.max(lng, far[0]), Math.max(lat, far[1])]], {padding: {top: 90, bottom: Math.min(innerHeight * 0.6, $('panel').getBoundingClientRect().height + 40), left: 50, right: 70}, pitch: 45, maxZoom: 14.5, duration: 1600});
     { const mc = $('minChips'); if (mc) { let c = mc.querySelector('.seachip'); if (!c) { c = el$('span', 'kc seachip'); mc.prepend(c); }
         c.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/></svg>';
         c.append(`海 ${dir}${best.d >= 1000 ? (best.d / 1000).toFixed(1) + 'km' : best.d + 'm'}`);
