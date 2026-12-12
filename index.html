@@ -134,6 +134,11 @@
   .mk.start{background:var(--ink);border-color:var(--gold)}
   .mk.big{width:46px;height:46px;border:4px solid #D9A62E;box-shadow:0 0 0 5px rgba(217,166,46,.35),0 3px 10px rgba(0,0,0,.35);z-index:3}
   .mk.big svg{width:26px;height:26px}
+  .keycard{background:#FBF1D6;border:1px solid #E2C27A;border-radius:10px;padding:8px 10px;margin:6px 0 8px}
+  .keycard .head{font-weight:800;font-size:15px;line-height:1.4;margin:0 0 6px;color:#5A3A12}
+  .keycard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:13px;line-height:1.5}
+  .keycard dt{font-weight:700;color:#8A6416;white-space:nowrap}.keycard dd{margin:0}
+  details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
     border-width:1.5px;font:700 12px/1 var(--serif);letter-spacing:.06em}
@@ -389,7 +394,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13l</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13m</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1869,6 +1874,15 @@
       rec.box.querySelector('.terr').appendChild(el$('div', 'src', '地図の標高データから自動で判定。しるしの位置は目安なので、実際の場所とは少し違うことがあります。'));
     } catch (e) { pEl.textContent = '地形を読みこめませんでした。'; rec.terrDone = false; }
   }
+  // 目玉の遺跡：ひとこと見出しと「いつ／何があった／いま見られるもの」（中身は各遺跡の本文と出典から）
+  const KEYCARD = {
+    '動坂': ['5000年前のムラの「ごはん」がよく分かる遺跡', '約5000年前（縄文時代中期）', '貝塚のある竪穴住居と、焼けた石で料理した跡。木の実・イノシシやシカ・貝や魚の骨まで残っていた', '都立駒込病院の敷地に、貝塚をはぎ取った記念碑。出土品は文京ふるさと歴史館'],
+    '向ヶ岡貝塚（弥生二丁目遺跡）': ['「弥生時代」の名前は、ここから生まれた', '明治17年（1884）に発見／弥生時代', '東京大学の学生たちが貝塚で壺を見つけ、地名から「弥生式土器」と名付けられた', '「弥生式土器発掘ゆかりの地」の碑（最初の発見地点はまだ特定されていない）'],
+    '千駄木貝塚': ['都心ではとても珍しい、縄文人の骨が残っていた', '縄文時代〜弥生時代後期', '住居の跡に積もった貝の層から、20歳代後半の男性の骨。貝のおかげで骨が溶けずに残った', '人骨（複製）と弥生土器は文京ふるさと歴史館'],
+    '団子坂上': ['弥生のムラを、堀がぐるりと囲んでいた', '旧石器時代〜弥生時代（堀は弥生時代中期）', '縄文の家の跡と埋めた土器、弥生の家の跡と、ムラを囲む堀（環濠）', '地上に遺跡のしるしはない。団子坂の上から、台地の縁と谷の深さを感じられる'],
+    '小石川植物園内貝塚・原町': ['江戸の薬草園の下に、縄文の貝塚が眠る', '縄文時代（旧石器の出土もある）', '台地の斜面に縄文の貝塚。その上に江戸の御薬園と屋敷の跡が重なる', '小石川植物園（入園は有料）で、台地の斜面と谷の高低差を歩いて感じられる'],
+    '中里貝塚': ['浜辺にあった、巨大な貝の加工場', '縄文時代中期〜後期のはじめ', 'ハマグリとマガキの貝層は最大4.5m以上。焼けた石で湯をわかし、むき身を取ったとみられる', '国の史跡。現地へは「ここまで歩く」で案内']
+  };
   const LIFE = [
     [/ナイフ形石器|尖頭器|細石刃|細石器|角錐状石器|台形様?石器|石器ブロック|礫群/, '旧石器時代の人が、石のナイフや槍で狩りをしていた（礫群は焼けた石で料理した跡と考えられています）'],
     [/住居|家の跡/, '竪穴住居を建てて暮らしていた'],
@@ -1917,7 +1931,13 @@
     const tg = el$('div', 'tags');
     for (const e of eras) tg.appendChild(el$('span', 'tag ' + e, ERA[e]));
     box.append(tg, el$('div', 'meta', `${s.k}｜${s.a}`));
-    if (s.t) box.appendChild(el$('p', null, s.t));
+    const kc = KEYCARD[s.n];
+    if (kc) {
+      const card = el$('div', 'keycard'); card.appendChild(el$('p', 'head', kc[0]));
+      const dl = el$('dl'); [['いつ', kc[1]], ['何があった', kc[2]], ['いま見られる', kc[3]]].forEach(([a, b]) => dl.append(el$('dt', null, a), el$('dd', null, b)));
+      card.appendChild(dl); box.appendChild(card);
+      if (s.t) { const dm = el$('details', 'more'); dm.append(el$('summary', null, 'くわしく読む'), el$('p', null, s.t)); box.appendChild(dm); }
+    } else if (s.t) box.appendChild(el$('p', null, s.t));
     { const fd = s.f || FOUND[s.n]; if (fd) { box.appendChild(el$('div', 'sub2', '見つかったもの')); const ul = el$('ul', 'life'); for (const x of fd.split('／')) ul.appendChild(el$('li', null, x)); box.appendChild(ul); } }
     const terr = el$('div', 'terr'); terr.append(el$('div', 'sub2', '場所と地形'), el$('p', 'terrp', '地形を調べています…')); box.appendChild(terr);
     const life = explainSite(s, eras);
@@ -2779,7 +2799,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13l'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13m'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
