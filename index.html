@@ -179,7 +179,15 @@
   .panel.min #ptabs{display:none}
   .panel section[data-tab]{display:none}
   .panel[data-tab="today"] section[data-tab="today"],.panel[data-tab="map"] section[data-tab="map"],.panel[data-tab="walk"] section[data-tab="walk"],.panel[data-tab="rec"] section[data-tab="rec"],.panel[data-tab="set"] section[data-tab="set"]{display:block}
-  .panel:not([data-tab="today"]) .here{display:none}
+  .panel:not([data-tab="today"]) .here,.panel:not([data-tab="today"]) .gohint{display:none!important}
+  .gojo{flex:0 0 auto;min-height:36px;padding:4px 14px;border-radius:18px;border:0;background:#2B2118;color:#fff;font-weight:800;font-size:13px;box-shadow:0 0 0 3px rgba(217,166,46,.55)}
+  body.jomon .gojo{background:#fff;color:#2B2118;box-shadow:0 0 0 2px #2B2118}
+  #warp{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;background:radial-gradient(circle,rgba(20,30,40,0) 30%,rgba(12,20,30,.55) 100%);transition:opacity .35s}
+  #warp.on{opacity:1}
+  #warp .yr{font:800 34px/1.2 "Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;letter-spacing:.06em;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+  body:not(.jomon) section#kyou{display:none!important}
+  body:not(.jomon) .gohint{display:block}
+  .gohint{display:none;font-size:13px;margin:6px 0 0;color:var(--ink2)}
   .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
   .kyou .kc svg{width:16px;height:16px;flex:none}
@@ -341,6 +349,7 @@
   <div id="wxBadge" role="button" tabindex="0" hidden aria-label="縄文の推定気温"></div>  <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
 </div>
 <div id="eraNote"></div>
+<div id="warp" aria-hidden="true"><div class="yr"></div></div>
 <div id="drawBar" style="display:none"><div id="drawMsg"></div><div class="btns"><button id="drawDone" class="primary">完了</button><button id="drawUndo">1点戻す</button><button id="drawCancel">やめる</button></div></div>
 
 <div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
@@ -365,6 +374,7 @@
       <h1>縄文の海 3D地図</h1>
       <p class="sub">坂と谷をたどって、縄文の東京を歩く｜試作</p>
     </div>
+    <button id="goJomon" class="gojo">縄文へ行く</button>
     <button id="fold" aria-label="パネルをたたむ">たたむ</button>
   </header>
   <nav id="ptabs" role="tablist"><button data-t="today" class="on">今日</button><button data-t="map">地図</button><button data-t="walk">歩く</button><button data-t="rec">記録</button><button data-t="set">設定</button></nav>
@@ -373,6 +383,7 @@
       <p id="readout">地図やしるしをタップすると、その場所の標高と地形（谷・坂・台地）の説明が出ます。</p>
       <p id="terrain"></p>
     </div>
+    <p class="gohint" data-tab-hint>「縄文へ行く」を押すと、海が満ちて、道が薄れ、縄文の一日が始まります。</p>
     <section id="kyou" class="kyou" data-tab="today">
       <h2>今日の縄文</h2>
       <p class="kh">季節を調べています…</p>
@@ -476,7 +487,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zq</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zr</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2271,6 +2282,7 @@
   $('palA').addEventListener('click', () => setPal('A'));
   $('palB').addEventListener('click', () => setPal('B'));
   map.on('load', () => setPal(pal));
+  $('palA').addEventListener('click', () => { if (jomonMode) modeLayers(); }); $('palB').addEventListener('click', () => { if (jomonMode) modeLayers(); });
   $('sea').addEventListener('input', e => { setSea(Number(e.target.value)); markEp(null); });
   // 年代と海の高さ（目安）。縄文前期は約6000年前の海進のころ（＋4mは地図上の目安）。
   // 縄文後期の終わりの海岸線はほぼ3mの等高線、弥生は0m付近（貝塚爽平『東京の自然史』）。下町はその後の沈下・盛土で当時の地面と違う。
@@ -3058,7 +3070,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zq'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zr'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3444,7 +3456,7 @@
   } catch (e) {}
   // はじめて開いた人に、短い使い方を出す
   const showIntro = () => { $('intro').style.display = 'flex'; };
-  $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} seaShow(); });
+  $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} const go = () => setMode(true, true); if (map.loaded()) go(); else map.once('load', go); });
 
   // もし今日が縄文時代だったら：季節（縄文カレンダー）と、今日の天気・月から、くらしを想像する
   // 季節の恵み：岡村道雄『縄文の生活誌』第六章（p.168〜169）、譽田亜紀子『知られざる縄文ライフ』p.96〜97（小林達雄の縄文カレンダー）。
@@ -3476,6 +3488,7 @@
   function renderWxBadge() {
     const b = $('wxBadge'); if (!b || !wxCache) return;
     const u = urbInfo(new Date()), base = wxCache.temperature_2m - u.v;
+    if (!jomonMode && !(typeof eraSel !== 'undefined' && eraSel)) { b.innerHTML = ''; const t0 = el$('div', 'wt', `${Math.round(wxCache.temperature_2m)}℃`); t0.appendChild(el$('span', 'ws', WX_TEXT(wxCache.weather_code).replace('晴れ時々くもり', '晴時々曇'))); b.append(t0, el$('div', 'wl', 'いま')); b.hidden = false; return; }
     const ep = (typeof eraSel !== 'undefined' && eraSel === '旧') ? ['旧石器', -7.5] : ['縄文前期', 2.5];
     b.innerHTML = ''; const wt = el$('div', 'wt', `${Math.round(base + ep[1])}℃`); wt.appendChild(el$('span', 'ws', WX_TEXT(wxCache.weather_code).replace('晴れ時々くもり', '晴時々曇'))); b.append(wt, el$('div', 'wl', ep[0]));
     b.title = `いまの気温 ${Math.round(wxCache.temperature_2m)}℃（現在地）から、都市の熱と近年の温暖化（${u.label}は約${u.v}℃）を引き、${ep[0]}の差（${ep[1] > 0 ? '+' : ''}${ep[1]}℃）を足した推定`;
@@ -3551,6 +3564,34 @@
   }
   renderKyou();
   // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
+  // 縄文へ行く／いまへ戻る。道は消さずに薄くする（散歩できるように）
+  let jomonMode = false;
+  const scaleOp = (e, k) => Array.isArray(e) && e[0] === 'interpolate' ? e.map((v, i) => i >= 4 && i % 2 === 0 && typeof v === 'number' ? +(v * k).toFixed(3) : v) : (typeof e === 'number' ? e * k : e);
+  const ORIG = {};
+  function modeLayers() {
+    if (!map.getLayer || !map.getLayer('road')) return;
+    for (const id of ['road', 'road-case']) { if (!(id in ORIG)) ORIG[id] = map.getPaintProperty(id, 'line-opacity'); map.setPaintProperty(id, 'line-opacity', jomonMode ? scaleOp(ORIG[id], 0.45) : ORIG[id]); }
+    if (jomonMode) { ORIG.pale = map.getPaintProperty('pale', 'raster-opacity'); map.setPaintProperty('pale', 'raster-opacity', scaleOp(ORIG.pale, 0.4)); }
+    else if (ORIG.pale !== undefined) map.setPaintProperty('pale', 'raster-opacity', ORIG.pale);
+  }
+  function setMode(on, anim) {
+    if (on === jomonMode) return;
+    const apply = () => {
+      jomonMode = on; document.body.classList.toggle('jomon', on); modeLayers();
+      $('goJomon').textContent = on ? 'いまへ戻る' : '縄文へ行く';
+      setEpoch(on ? 'jo1' : 'now'); $('eraNote').classList.add('min');
+      try { localStorage.setItem('jomon_mode_v1', on ? '1' : '0'); } catch (e) {}
+      if (typeof renderWxBadge === 'function') renderWxBadge();
+      if (on) setTab('today');
+    };
+    if (!anim) return apply();
+    const w = $('warp'), yr = w.querySelector('.yr'); w.classList.add('on');
+    const steps = on ? ['2026年', '1000年前', '2000年前', '3000年前', '4000年前', '5000年前', '約6000年前'] : ['約6000年前', '4000年前', '2000年前', '1000年前', '2026年'];
+    let i = 0; yr.textContent = steps[0];
+    const tm = setInterval(() => { i++; if (i < steps.length) yr.textContent = steps[i]; if (i === Math.floor(steps.length / 2)) apply(); if (i >= steps.length) { clearInterval(tm); setTimeout(() => w.classList.remove('on'), 450); } }, 170);
+  }
+  $('goJomon').addEventListener('click', ev => { ev.stopPropagation(); setMode(!jomonMode, true); });
+  map.on('load', () => { let m = '0'; try { m = localStorage.getItem('jomon_mode_v1') || '0'; } catch (e) {} if (m === '1') setMode(true, false); else setEpoch('now'); });
   function seaShow() {
     const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
       const tm = setInterval(() => { v = Math.min(4, v + 0.25); setSea(v);
