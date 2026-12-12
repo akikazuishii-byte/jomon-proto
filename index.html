@@ -158,6 +158,12 @@
   #map .mk.saka.oncourse{display:inline-flex!important}
   .mk.saka.oncourse::after{content:attr(data-n);position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:4px;white-space:nowrap;
     background:rgba(122,90,58,.92);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;pointer-events:none}
+  .kyou{background:#FFF6EE;border-radius:12px;padding:8px 10px!important}
+  .kyou .kh{font-weight:800;color:#8A3B1E;margin:2px 0 6px}
+  .kyou ul{margin:0;padding-left:18px}.kyou li{margin:3px 0;font-size:13px;line-height:1.55}
+  .kyou .tg{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
+  .kyou .tg.f{background:#3C6E4F;color:#fff}.kyou .tg.s{background:#B5532F;color:#fff}.kyou .tg.i{background:#7A6A9A;color:#fff}
+  .kyou .src{font-size:11px;color:#777;margin-top:6px}
   details.more summary{font-size:13px;font-weight:700;color:#8A6416;cursor:pointer;margin:4px 0}
   .mk.big .tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;background:#D9A62E;color:#2A1E0E;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
   .mk.area{width:auto;height:28px;border-radius:14px;padding:0 10px 0 4px;gap:3px;background:rgba(47,111,149,.82);
@@ -333,6 +339,10 @@
       <p id="readout">地図やしるしをタップすると、その場所の標高と地形（谷・坂・台地）の説明が出ます。</p>
       <p id="terrain"></p>
     </div>
+    <section id="kyou" class="kyou">
+      <h2>もし今日が縄文時代だったら</h2>
+      <p class="kh">季節を調べています…</p>
+    </section>
     <section>
       <h2>地図の色</h2>
       <div class="seg">
@@ -419,7 +429,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13u</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13v</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2943,7 +2953,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13u'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13v'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3330,6 +3340,50 @@
   // はじめて開いた人に、短い使い方を出す
   const showIntro = () => { $('intro').style.display = 'flex'; };
   $('introGo').addEventListener('click', () => { $('intro').style.display = 'none'; try { localStorage.setItem('jomon_intro_v1', '1'); } catch (e) {} seaShow(); });
+
+  // もし今日が縄文時代だったら：季節（縄文カレンダー）と、今日の天気・月から、くらしを想像する
+  // 季節の恵み：岡村道雄『縄文の生活誌』第六章（p.168〜169）、譽田亜紀子『知られざる縄文ライフ』p.96〜97（小林達雄の縄文カレンダー）。
+  // 文京区の出土例：動坂遺跡（クルミ・イノシシ・シカ・貝・魚の骨）、中里貝塚（ハマグリ・マガキ）。
+  const KYOU_SEASON = {
+    '春': {f: '干潟でアサリやハマグリをとり、イワシがやって来て、山菜（コゴミ・フキノトウ・ワラビ・ゼンマイ）が芽吹く季節。', near: 'すぐ北の中里貝塚（北区）は、ハマグリとマガキのむき身を大量に作った浜でした。'},
+    '夏': {f: '漁がさかんになる季節。マダイ・クロダイ・アジ・サバなどの魚がとれる。', near: '動坂遺跡では、魚の骨や、網のおもり（石錘）が見つかっています。'},
+    '秋': {f: 'クリ・クルミ・トチ・ドングリなどの木の実と、キノコの季節。木の実は貯蔵穴にたくわえた。秋には土器も作った（土器にクリの跡）。', near: '動坂遺跡では、クルミや、木の実をすりつぶす石皿・磨石が見つかっています。'},
+    '冬': {f: '狩りの季節。脂ののったイノシシやシカ、ガンやカモをとる。', near: '動坂遺跡では、イノシシやシカの骨、石のやじり（石鏃）が見つかっています。'}
+  };
+  function kyouSeason(d) { const m = d.getMonth() + 1; return m >= 3 && m <= 5 ? '春' : m <= 8 && m >= 6 ? '夏' : m >= 9 && m <= 11 ? '秋' : '冬'; }
+  function moonAge(d) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); let a = ((d.getTime() - ref) / 864e5) % syn; if (a < 0) a += syn; return a; }
+  function sekki(d) { // 春分・夏至・秋分・冬至の前後3日（年による1日のずれは目安）
+    const y = d.getFullYear(), list = [['春分', 2, 20], ['夏至', 5, 21], ['秋分', 8, 23], ['冬至', 11, 22]];
+    for (const [n, m, day] of list) if (Math.abs((d - new Date(y, m, day)) / 864e5) <= 3) return n; return null; }
+  async function renderKyou() {
+    const box = $('kyou'); if (!box) return;
+    const d = new Date(), se = kyouSeason(d), S = KYOU_SEASON[se];
+    let w = null;
+    try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.72&longitude=139.75&current=temperature_2m,weather_code,wind_speed_10m,precipitation&timezone=Asia%2FTokyo&wind_speed_unit=ms');
+      const j = await r.json(); if (j && j.current) w = j.current; } catch (e) {}
+    const code = w ? w.weather_code : null, rain = code != null && (code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95), snow = code != null && (code >= 71 && code <= 77 || code === 85 || code === 86);
+    const sky = code == null ? '' : rain ? '雨' : snow ? '雪' : code <= 1 ? '晴れ' : code <= 3 ? 'くもり' : code === 45 || code === 48 ? '霧' : 'くもり';
+    const wind = w ? w.wind_speed_10m : 0, temp = w ? Math.round(w.temperature_2m) : null;
+    const items = [];
+    const li = (tag, cls, txt) => { const l = el$('li'); l.append(el$('span', 'tg ' + cls, tag), txt); items.push(l); };
+    li('季節', 'f', S.f);
+    li('この近く', 'f', S.near);
+    if (rain || snow) li('想像', 'i', `今日は${sky}。外の仕事は休んで、家の中で石器をととのえたり、カラムシの糸で布を編んだりしていたかもしれません。`);
+    else if (wind >= 8) li('想像', 'i', `今日は風が強い（${wind.toFixed(0)}m/s）。海や入り江は荒れて、丸木舟を出すのはやめておこう、という日だったかもしれません。`);
+    else if (se === '冬') li('想像', 'i', `今日は${sky || 'おだやか'}。けものの足あとを追って、谷の斜面のわなを見回りに行く日かもしれません。`);
+    else if (se === '秋') li('想像', 'i', `今日は${sky || 'おだやか'}。ムラのみんなで、台地の林へ木の実を拾いに出かけたかもしれません。`);
+    else if (se === '春') li('想像', 'i', `今日は${sky || 'おだやか'}。潮が引いたら、干潟へ貝をとりに行こう、という日かもしれません。`);
+    else li('想像', 'i', `今日は${sky || 'おだやか'}。海がおだやかなら、丸木舟で漁に出る日かもしれません。`);
+    const ma = moonAge(d), sk = sekki(d);
+    if (sk) li('祈り', 's', `今日は${sk}のころ。縄文の人も、季節の節目に集まって祀りをしたのでは、と考えられています（はっきりとは分かっていません）。`);
+    else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
+    else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
+    box.innerHTML = '';
+    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いまの天気 ${sky}・${temp}℃` : '')));
+    const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); box.appendChild(ul);
+    box.appendChild(el$('div', 'src', '季節の恵み：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo'));
+  }
+  renderKyou();
   // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
   function seaShow() {
     const go = () => { let v = 0; setSea(0); readout.textContent = '海が満ちていきます…';
