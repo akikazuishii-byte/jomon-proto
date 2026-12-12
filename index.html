@@ -406,7 +406,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13s</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13t</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1919,7 +1919,7 @@
   function genbaOpen(rec) { return !!genba[rec.name]; }
   async function fillGenba(rec) {
     const g = rec.box.querySelector('.genba'); if (!g) return;
-    if (!genbaOpen(rec)) return;
+    if (!genbaOpen(rec) || !GENBA[rec.name]) return;
     if (g.classList.contains('open')) return;
     g.classList.add('open'); g.innerHTML = '';
     g.appendChild(el$('div', 'gh', `現地で開いた話（${genba[rec.name]}）`));
@@ -1934,7 +1934,7 @@
     try { localStorage.setItem(GENBA_KEY, JSON.stringify(genba)); } catch (e) {}
     fillGenba(rec); if (!visited[rec.id]) setVisited(rec, true); else renderVisited();
     const n = kakeraCount(), b = $('readout');
-    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」で、その場の話が開きました。土器のかけらを1つ手に入れた！（${(n - 1) % KAKERA_N + 1}／${KAKERA_N}）` + (n % KAKERA_N === 0 ? ' 土器が1つ完成！' : ''))); }
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」に来ました。` + (GENBA[rec.name] ? 'その場の話が開きました。' : '') + `土器のかけらを1つ手に入れた！（${(n - 1) % KAKERA_N + 1}／${KAKERA_N}）` + (n % KAKERA_N === 0 ? ' 土器が1つ完成！' : ''))); }
   }
   function nearSite(pos, rec) {
     if (distM(pos, rec.ll) < 150) return true;
@@ -2016,7 +2016,7 @@
       if (s.t) { const dm = el$('details', 'more'); dm.append(el$('summary', null, 'くわしく読む'), el$('p', null, s.t)); box.appendChild(dm); }
     } else if (s.t) box.appendChild(el$('p', null, s.t));
     { const fd = s.f || FOUND[s.n]; if (fd) { box.appendChild(el$('div', 'sub2', '見つかったもの')); const ul = el$('ul', 'life'); for (const x of fd.split('／')) ul.appendChild(el$('li', null, x)); box.appendChild(ul); } }
-    { const g = el$('div', 'genba'); g.append(el$('div', 'gh', '🔒 現地で開く話'), el$('p', null, 'この遺跡の近く（約150m以内か、範囲の中）まで行って、現在地をオンにすると読めます。土器のかけらも1つもらえます。'));
+    if (GENBA[s.n]) { const g = el$('div', 'genba'); g.append(el$('div', 'gh', '🔒 現地で開く話'), el$('p', null, 'この遺跡の近く（約150m以内か、範囲の中）まで行って、現在地をオンにすると読めます。土器のかけらも1つもらえます。'));
       const db = el$('button', 'devopen', '（開発用）現地に来たことにする'); g.appendChild(db); box.appendChild(g); g._db = db; }
     const terr = el$('div', 'terr'); terr.append(el$('div', 'sub2', '場所と地形'), el$('p', 'terrp', '地形を調べています…')); box.appendChild(terr);
     const life = explainSite(s, eras);
@@ -2884,7 +2884,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13s'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13t'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
