@@ -167,6 +167,8 @@
   #eraNote dl.env{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0 0;font-size:12px;line-height:1.45}
   #eraNote dl.env dt{font-weight:800;color:#8A3B1E;white-space:nowrap}#eraNote dl.env dd{margin:0}
   #eraNote .envsrc{font-size:10px;color:#888;margin-top:3px}
+  #eraNote .etemp{margin-top:5px;font-size:12px;font-weight:800;color:#7A3B00;background:#FFE7C2;border-radius:8px;padding:3px 7px}
+  #eraNote.min .etemp{display:none}
   #eraNote .sub{display:flex;gap:6px;margin:0 0 6px}
   #eraNote .sub button{border:1px solid var(--jo);background:#fff;color:var(--jo);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700}
   #eraNote .sub button.on{background:var(--jo);color:#fff}
@@ -442,7 +444,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13y</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13z</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2159,6 +2161,12 @@
       m.el.classList.toggle('hidden', hide);
     }
   }
+  const ERA_DT = {旧: [-8, -7, '旧石器のいちばん寒いころ'], 縄: [2, 3, '縄文前期']};
+  function refreshEraTemp() {
+    const note = $('eraNote'), e = note.dataset.era, o = ERA_DT[e]; let r = note.querySelector('.etemp'); if (r) r.remove();
+    if (!o || todayTemp == null) return; const t = Math.round(todayTemp), dl = note.querySelector('dl.env'); if (!dl) return;
+    r = el$('div', 'etemp', `今日の気温 ${t}℃ → ${o[2]}なら およそ${t + o[0]}〜${t + o[1]}℃（年平均の差を今日にあてはめた目安）`); dl.after(r);
+  }
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
     b.addEventListener('click', () => {
@@ -2166,11 +2174,11 @@
       for (const x of document.querySelectorAll('#eraBar button')) x.classList.toggle('on', x === b);
       $('map').classList.toggle('era', !!eraSel);
       for (const [k, c] of [['旧', 'era-kyu'], ['縄', 'era-jo'], ['弥', 'era-ya']]) $('map').classList.toggle(c, eraSel === k);
-      const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; if (ERA_ENV[eraSel]) { const dl = el$('dl', 'env'); for (const [a, b] of ERA_ENV[eraSel]) dl.append(el$('dt', null, a), el$('dd', null, b)); note.appendChild(dl); note.appendChild(el$('div', 'envsrc', '出典：『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモ。数字は推定')); } note.style.display = eraSel ? 'block' : 'none';
+      const note = $('eraNote'); note.textContent = ERA_NOTE[eraSel] || ''; note.dataset.era = eraSel; if (ERA_ENV[eraSel]) { const dl = el$('dl', 'env'); for (const [a, b] of ERA_ENV[eraSel]) dl.append(el$('dt', null, a), el$('dd', null, b)); note.appendChild(dl); note.appendChild(el$('div', 'envsrc', '出典：『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモ。数字は推定')); } note.style.display = eraSel ? 'block' : 'none';
       if (eraSel) { for (const k of ['旧', '縄', '弥']) shown.add(k); const c = document.querySelector('button.chip[data-key="旧縄弥"]'); if (c) c.classList.add('on'); }
       if (eraSel === '縄') { const sub = el$('div', 'sub'); for (const [id, t] of [['jo1', '前期 約6000年前'], ['jo3', '後期の終わり 約3000年前']]) { const x = el$('button', null, t); x.dataset.ep = id; x.addEventListener('click', ev => { ev.stopPropagation(); setEpoch(id); }); sub.appendChild(x); } note.insertBefore(sub, note.firstChild); }
       if (eraSel === '縄') { setSea(4); markEp('jo1'); } else if (eraSel === '弥') { setSea(0); markEp('ya'); } else if (eraSel === '旧') { setSea(0); markEp('kyu'); }
-      note.classList.remove('min');
+      note.classList.remove('min'); refreshEraTemp();
       filterMarkers();
     });
   }
@@ -2998,7 +3006,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13y'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13z'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3400,6 +3408,7 @@
   function sekki(d) { // 春分・夏至・秋分・冬至の前後3日（年による1日のずれは目安）
     const y = d.getFullYear(), list = [['春分', 2, 20], ['夏至', 5, 21], ['秋分', 8, 23], ['冬至', 11, 22]];
     for (const [n, m, day] of list) if (Math.abs((d - new Date(y, m, day)) / 864e5) <= 3) return n; return null; }
+  let todayTemp = null;
   async function renderKyou() {
     const box = $('kyou'); if (!box) return;
     const d = new Date(), se = kyouSeason(d), S = KYOU_SEASON[se];
@@ -3409,10 +3418,12 @@
     const code = w ? w.weather_code : null, rain = code != null && (code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95), snow = code != null && (code >= 71 && code <= 77 || code === 85 || code === 86);
     const sky = code == null ? '' : rain ? '雨' : snow ? '雪' : code <= 1 ? '晴れ' : code <= 3 ? 'くもり' : code === 45 || code === 48 ? '霧' : 'くもり';
     const wind = w ? w.wind_speed_10m : 0, temp = w ? Math.round(w.temperature_2m) : null;
+    todayTemp = w ? w.temperature_2m : null; if (typeof refreshEraTemp === 'function') refreshEraTemp();
     const items = [];
     const li = (tag, cls, txt) => { const l = el$('li'); l.append(el$('span', 'tg ' + cls, tag), txt); items.push(l); };
     li('季節', 'f', S.f);
     li('この近く', 'f', S.near);
+    if (temp != null) li('推定', 's', `いまの気温は${temp}℃。縄文前期（今より年平均で2〜3℃暖かい）なら、今日はおよそ${temp + 2}〜${temp + 3}℃。旧石器のいちばん寒いころ（7〜8℃低い）なら、およそ${temp - 8}〜${temp - 7}℃。`);
     if (rain || snow) li('想像', 'i', `今日は${sky}。外の仕事は休んで、家の中で石器をととのえたり、カラムシの糸で布を編んだりしていたかもしれません。`);
     else if (wind >= 8) li('想像', 'i', `今日は風が強い（${wind.toFixed(0)}m/s）。海や入り江は荒れて、丸木舟を出すのはやめておこう、という日だったかもしれません。`);
     else if (se === '冬') li('想像', 'i', `今日は${sky || 'おだやか'}。けものの足あとを追って、谷の斜面のわなを見回りに行く日かもしれません。`);
