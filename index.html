@@ -167,6 +167,11 @@
   .kyou li.coord ul{padding-left:4px;margin:4px 0 0}.kyou li.coord ul li{list-style:none;margin:2px 0}
   .kyou .cnote{font-size:10px;color:#888;margin-top:3px}
   .mk.wana{border-radius:7px;border-color:#F2C46B}
+  #wxBadge{position:absolute;left:8px;top:10px;z-index:15;border:0;background:rgba(255,252,244,.95);border-radius:12px;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,.18);text-align:left;max-width:88px}
+  #wxBadge[hidden]{display:none}
+  #wxBadge .wt{font-size:17px;font-weight:800;color:#5A3A12;white-space:nowrap}
+  #wxBadge .wl{font-size:10px;color:#8A3B1E;font-weight:700;white-space:nowrap}
+  body.editing #wxBadge{display:none}
   .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
   .kyou .kc b{font-size:16px}
@@ -328,6 +333,7 @@
   <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
 </div>
 <div id="eraNote"></div>
+<button id="wxBadge" hidden aria-label="縄文の推定気温"></button>
 <div id="drawBar" style="display:none"><div id="drawMsg"></div><div class="btns"><button id="drawDone" class="primary">完了</button><button id="drawUndo">1点戻す</button><button id="drawCancel">やめる</button></div></div>
 
 <div id="intro" style="display:none" role="dialog" aria-labelledby="introTtl">
@@ -452,7 +458,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zi</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zj</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2187,6 +2193,7 @@
     const b = Math.round(t - URB_DT);
     r = el$('div', 'etemp', `いま ${t}℃ → 都市の熱と近年の温暖化（${URB_LBL}は約${URB_DT}℃）をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（推定）`); dl.after(r);
   }
+  $('wxBadge').addEventListener('click', () => { const b = $('wxBadge'); $('readout').textContent = b.title; const pnl = $('panel'); if (pnl.classList.contains('min')) $('fold').click(); const k = $('kyou'); if (k) k.scrollIntoView({block: 'start', behavior: 'smooth'}); const dm = k && k.querySelector('details.kmore'); if (dm) dm.open = true; });
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
     b.addEventListener('click', () => {
@@ -2198,7 +2205,7 @@
       if (eraSel) { for (const k of ['旧', '縄', '弥']) shown.add(k); const c = document.querySelector('button.chip[data-key="旧縄弥"]'); if (c) c.classList.add('on'); }
       if (eraSel === '縄') { const sub = el$('div', 'sub'); for (const [id, t] of [['jo1', '前期 約6000年前'], ['jo3', '後期の終わり 約3000年前']]) { const x = el$('button', null, t); x.dataset.ep = id; x.addEventListener('click', ev => { ev.stopPropagation(); setEpoch(id); }); sub.appendChild(x); } note.insertBefore(sub, note.firstChild); }
       if (eraSel === '縄') { setSea(4); markEp('jo1'); } else if (eraSel === '弥') { setSea(0); markEp('ya'); } else if (eraSel === '旧') { setSea(0); markEp('kyu'); }
-      note.classList.remove('min'); refreshEraTemp();
+      note.classList.remove('min'); refreshEraTemp(); renderWxBadge();
       filterMarkers();
     });
   }
@@ -3026,7 +3033,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zi'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zj'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3429,17 +3436,34 @@
     const y = d.getFullYear(), list = [['春分', 2, 20], ['夏至', 5, 21], ['秋分', 8, 23], ['冬至', 11, 22]];
     for (const [n, m, day] of list) if (Math.abs((d - new Date(y, m, day)) / 864e5) <= 3) return n; return null; }
   let todayTemp = null, URB_LBL = '';
+  // 天気は現在地で取る（位置がまだなければ文京区のまん中）。通信は最大30分に1回か、1km以上動いたとき
+  let wxCache = null, wxAt = 0, wxPos = null;
+  async function getWx() {
+    const pos = (typeof here !== 'undefined' && here) ? here : [139.75, 35.72];
+    if (wxCache && Date.now() - wxAt < 30 * 60e3 && wxPos && distM(wxPos, pos) < 1000) return wxCache;
+    try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[1].toFixed(3)}&longitude=${pos[0].toFixed(3)}&current=temperature_2m,weather_code,wind_speed_10m,precipitation&timezone=Asia%2FTokyo&wind_speed_unit=ms`);
+      const j = await r.json(); if (j && j.current) { wxCache = j.current; wxAt = Date.now(); wxPos = pos; } } catch (e) {}
+    return wxCache;
+  }
+  const WX_ICON = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? '❄️' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? '🌧' : c >= 95 ? '⛈' : c === 45 || c === 48 ? '🌫' : c <= 1 ? '☀️' : c === 2 ? '⛅' : '☁️';
+  // 地図の左上：現在地の天気と、縄文の推定気温
+  function renderWxBadge() {
+    const b = $('wxBadge'); if (!b || !wxCache) return;
+    const u = urbInfo(new Date()), base = wxCache.temperature_2m - u.v;
+    const ep = (typeof eraSel !== 'undefined' && eraSel === '旧') ? ['旧石器', -7.5] : ['縄文前期', 2.5];
+    b.innerHTML = ''; b.append(el$('div', 'wt', `${WX_ICON(wxCache.weather_code)} ${Math.round(base + ep[1])}℃`), el$('div', 'wl', `${ep[0]}の推定`));
+    b.title = `いまの気温 ${Math.round(wxCache.temperature_2m)}℃（現在地）から、都市の熱と近年の温暖化（${u.label}は約${u.v}℃）を引き、${ep[0]}の差（${ep[1] > 0 ? '+' : ''}${ep[1]}℃）を足した推定`;
+    b.hidden = false;
+  }
   async function renderKyou() {
     const box = $('kyou'); if (!box) return;
     const d = new Date(), se = kyouSeason(d), S = KYOU_SEASON[se];
-    let w = null;
-    try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.72&longitude=139.75&current=temperature_2m,weather_code,wind_speed_10m,precipitation&timezone=Asia%2FTokyo&wind_speed_unit=ms');
-      const j = await r.json(); if (j && j.current) w = j.current; } catch (e) {}
+    const w = await getWx();
     const code = w ? w.weather_code : null, rain = code != null && (code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95), snow = code != null && (code >= 71 && code <= 77 || code === 85 || code === 86);
     const sky = code == null ? '' : rain ? '雨' : snow ? '雪' : code <= 1 ? '晴れ' : code <= 3 ? 'くもり' : code === 45 || code === 48 ? '霧' : 'くもり';
     const wind = w ? w.wind_speed_10m : 0, temp = w ? Math.round(w.temperature_2m) : null;
     { const u = urbInfo(new Date()); URB_DT = u.v; URB_LBL = u.label; }
-    todayTemp = w ? w.temperature_2m : null; if (typeof refreshEraTemp === 'function') refreshEraTemp();
+    todayTemp = w ? w.temperature_2m : null; if (typeof refreshEraTemp === 'function') refreshEraTemp(); renderWxBadge();
     const items = [];
     const li = (tag, cls, txt) => { const l = el$('li'); l.append(el$('span', 'tg ' + cls, tag), txt); items.push(l); };
     li('季節', 'f', S.f);
@@ -3483,11 +3507,11 @@
     else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     else if (ma <= 1 || ma >= 28.5) li('祈り', 's', '今夜は新月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
     box.innerHTML = '';
-    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いま${sky} ${temp}℃` : '')));
+    box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜今日の天気 ${WX_ICON(code)}` : '')));
     // 歩きながら読めるよう、最初は2行だけ。くわしくはたたむ
     // ひと目で分かるチップ。文章は「くわしく」の中だけ
     const h = d.getHours(), chips = [];
-    if (nowLine) chips.push(['🌡', nowLine.replace('縄文前期なら', '')]);
+    if (nowLine) chips.push(['🌡', '縄文前期 ' + nowLine.replace('縄文前期なら', '')]);
     chips.push({春: ['🐚', '貝と山菜'], 夏: ['🐟', '漁の季節'], 秋: ['🌰', '木の実'], 冬: ['🦌', '狩りの季節']}[se]);
     chips.push((h >= 19 || h < 5) ? ['🔥', '炉を囲む夜'] : h < 9 ? ['🔥', '朝の煮炊き'] : h < 16 ? ['🏹', '仕事に出るころ'] : ['🍲', 'みんなで分ける夕方']);
     if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['🧥', '毛皮をはおって'] : ['👕', '編布の服']);
@@ -3569,6 +3593,7 @@
     if ($('near').childElementCount) showNear();
     if (course.length && (!routeFrom || distM(routeFrom, here) > 100)) drawCourseLine();
     autoVisit(here);
+    if (!wxPos || distM(wxPos, here) >= 1000) renderKyou();
   });
   map.on('error', e => { if (e && e.error && /color-relief/.test(String(e.error.message))) readout.textContent = 'このブラウザでは色分けが表示できません。'; });
 }
