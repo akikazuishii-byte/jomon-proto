@@ -96,7 +96,17 @@
   /* 位置を直すモードでは、吹き出しの長い説明を隠して、道具（円のつまみなど）がすぐ見えるようにする */
   body.editing .pop > p,body.editing .pop > ul,body.editing .pop > .sub2,body.editing .pop > .visit,body.editing .pop > .photobox,body.editing .pop > .tags{display:none}
   body.editing .maplibregl-popup-content{max-height:65vh;overflow:auto}
-  .areatools{margin-top:8px}
+  .areatools{display:none!important}
+  #areaBar{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:25;background:var(--base);border:2px solid #7B2FBF;border-radius:14px;
+    padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:13px;max-width:520px;margin:0 auto}
+  body.editing #areaBar.on{display:block}
+  #areaBar h4{margin:0 0 6px;font-size:15px;color:#5B1F99}
+  #areaBar .r{display:flex;align-items:center;gap:8px;margin:4px 0}
+  #areaBar .r label{width:5.5em;flex:none}
+  #areaBar .r input{flex:1}
+  #areaBar .r output{width:4.5em;text-align:right;flex:none}
+  #areaBar .btns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  #areaBar .btns button,#areaBar .btns a{flex:1;min-height:40px}
   #eraBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:15;display:flex;gap:0;background:rgba(255,252,244,.95);
     border:1px solid #9C8F6C;border-radius:20px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
   #eraBar button{border:0;background:transparent;border-radius:17px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:700;color:var(--ink)}
@@ -244,6 +254,16 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="areaBar">
+  <h4 id="abName">遺跡の範囲</h4>
+  <div id="abHelp" class="fixhelp">しるしをドラッグして中心を合わせ、つまみで形を合わせます。遺跡地図の線はなぞらず、だいたいでかまいません。</div>
+  <div id="abCtl">
+    <div class="r"><label for="abW">横の長さ</label><input id="abW" type="range" min="20" max="500" step="5"><output id="abWo"></output></div>
+    <div class="r"><label for="abH">縦の長さ</label><input id="abH" type="range" min="20" max="500" step="5"><output id="abHo"></output></div>
+    <div class="r"><label for="abA">向き</label><input id="abA" type="range" min="-90" max="90" step="5"><output id="abAo"></output></div>
+  </div>
+  <div class="btns"><button id="abAdd" class="primary">範囲を描く</button><button id="abDel">範囲を消す</button><a id="abMap" class="gm" href="https://tokyo-iseki.metro.tokyo.lg.jp/" target="iseki">遺跡地図を開く</a><button id="abClose">閉じる</button></div>
+</div>
 <div id="eraBar" role="group" aria-label="時代で見る">
   <button data-era="" class="on">ぜんぶ</button><button data-era="旧" class="kyu">旧石器</button><button data-era="縄" class="jo">縄文</button><button data-era="弥" class="ya">弥生</button>
 </div>
@@ -363,7 +383,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12t</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12u</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -682,7 +702,7 @@
     rec.ll = ll; rec.marker.setLngLat(ll);
     if (rec.walk && !rec.walk.dataset.fixed) rec.walk.href = `https://www.google.com/maps/dir/?api=1&destination=${ll[1].toFixed(6)},${ll[0].toFixed(6)}&travelmode=walking`;
     if (save && rec.added) { rec.added.ll = ll; rec.added.ok = false; rec.added.moved = true; if (rec.okb) rec.okb.textContent = 'この位置で確認した'; keep(rec.added); if (typeof slopeCheck === 'function') slopeCheck(rec); }
-    if (save && rec.type === '遺跡' && areaOf(rec.name)) setArea(rec, areaOf(rec.name)[2]);
+    if (save && rec.type === '遺跡' && areaOf(rec.name)) { const a = areaOf(rec.name); setAreaShape(rec, a[2], a[3] ?? a[2], a[4] || 0); }
     else if (save) { fixes[rec.type + '|' + rec.name] = ll; try { localStorage.setItem(FIX_KEY, JSON.stringify(fixes)); } catch (e) {} }
   }
   // 遺跡の範囲（円）。遺跡は点ではなく広がりなので、だいたいの範囲を円で示す。
@@ -695,9 +715,15 @@
   let areaFix = {}; try { areaFix = JSON.parse(localStorage.getItem(AREA_KEY) || '{}'); } catch (e) {}
   const areaOf = n => (n in areaFix) ? areaFix[n] : (AREAS[n] || null);
   const AREA_COL = {縄: '#B5532F', 弥: '#3C6E4F', 旧: '#56636B'};
-  function circlePoly(c, r) {
-    const pts = [], dLat = r / 111320, dLng = r / (111320 * Math.cos(c[1] * Math.PI / 180));
-    for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([+(c[0] + dLng * Math.cos(a)).toFixed(6), +(c[1] + dLat * Math.sin(a)).toFixed(6)]); }
+  function circlePoly(c, r) { return ellipsePoly(c, r, r, 0); }
+  // だ円：rx＝横の半分の長さ(m)、ry＝縦の半分の長さ(m)、deg＝向き（度。0で横長が東西）
+  function ellipsePoly(c, rx, ry, deg) {
+    const pts = [], mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(c[1] * Math.PI / 180)), t = (deg || 0) * Math.PI / 180;
+    for (let i = 0; i <= 64; i++) {
+      const a = i / 64 * 2 * Math.PI, x = rx * Math.cos(a), y = ry * Math.sin(a);
+      const X = x * Math.cos(t) - y * Math.sin(t), Y = x * Math.sin(t) + y * Math.cos(t);
+      pts.push([+(c[0] + X * mLng).toFixed(6), +(c[1] + Y * mLat).toFixed(6)]);
+    }
     return [pts];
   }
   function renderAreas() {
@@ -706,16 +732,38 @@
     for (const r of allMarkers) {
       if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (!a) continue;
       const k = r.keys.includes('縄') ? '縄' : r.keys.includes('弥') ? '弥' : '旧';
-      fs.push({type: 'Feature', properties: {c: AREA_COL[k], n: r.name}, geometry: {type: 'Polygon', coordinates: circlePoly([a[0], a[1]], a[2])}});
+      fs.push({type: 'Feature', properties: {c: AREA_COL[k], n: r.name}, geometry: {type: 'Polygon', coordinates: ellipsePoly([a[0], a[1]], a[2], a[3] ?? a[2], a[4] || 0)}});
     }
     src.setData({type: 'FeatureCollection', features: fs});
   }
-  function setArea(rec, r) {
-    areaFix[rec.name] = r == null ? null : [rec.ll[0], rec.ll[1], r];
+  function setArea(rec, r) { setAreaShape(rec, r, r, 0); }
+  function setAreaShape(rec, rx, ry, deg) {
+    areaFix[rec.name] = rx == null ? null : (rx === ry && !deg ? [rec.ll[0], rec.ll[1], rx] : [rec.ll[0], rec.ll[1], rx, ry, deg]);
+    if (typeof syncAreaBar === 'function') syncAreaBar();
     try { localStorage.setItem(AREA_KEY, JSON.stringify(areaFix)); } catch (e) {}
     renderAreas();
   }
   function applyAreas() { for (const r of allMarkers) { if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (a) moveTo(r, [a[0], a[1]], false); } renderAreas(); }
+  // 位置を直すモードで遺跡のしるしを選ぶと、画面の下に範囲の道具を出す（吹き出しの中だとスマホで見つけにくいため）
+  let abRec = null;
+  function syncAreaBar() {
+    const bar = $('areaBar'); if (!bar) return;
+    bar.classList.toggle('on', !!abRec); if (!abRec) return;
+    const a = areaOf(abRec.name);
+    $('abName').textContent = abRec.name + '：範囲';
+    $('abCtl').style.display = $('abDel').style.display = a ? '' : 'none';
+    $('abAdd').style.display = a ? 'none' : '';
+    if (a) {
+      const rx = a[2], ry = a[3] ?? a[2], dg = a[4] || 0;
+      $('abW').value = rx * 2 > 500 ? 500 : rx * 2; $('abH').value = ry * 2 > 500 ? 500 : ry * 2; $('abA').value = dg;
+      $('abWo').textContent = Math.round(rx * 2) + 'm'; $('abHo').textContent = Math.round(ry * 2) + 'm'; $('abAo').textContent = dg + '°';
+    }
+  }
+  function abApply() { if (!abRec) return; setAreaShape(abRec, +$('abW').value / 2, +$('abH').value / 2, +$('abA').value); }
+  for (const id of ['abW', 'abH', 'abA']) document.getElementById(id).addEventListener('input', abApply);
+  document.getElementById('abAdd').addEventListener('click', () => { if (abRec) setAreaShape(abRec, 100, 100, 0); });
+  document.getElementById('abDel').addEventListener('click', () => { if (abRec) setAreaShape(abRec, null); });
+  document.getElementById('abClose').addEventListener('click', () => { abRec = null; syncAreaBar(); });
   function applyFixes() { for (const r of allMarkers) { const f = fixes[r.type + '|' + r.name]; if (f) moveTo(r, f, false); } }
   function alertBox(rec, t) { const b = $('readout'); b.textContent = t; }
   // 写真：制覇した場所に写真を残す。写真はこの端末の中（IndexedDB）だけに保存し、どこにも送らない
@@ -882,8 +930,8 @@
       ft.appendChild(ab); sync();
     }
     box.appendChild(ft);
-    el.addEventListener('click', () => { picked = rec; $('hereBtn').disabled = !(editing && here); });
-    marker.on('dragend', () => { const p = marker.getLngLat(); moveTo(rec, [+p.lng.toFixed(6), +p.lat.toFixed(6)], true); });
+    el.addEventListener('click', () => { picked = rec; $('hereBtn').disabled = !(editing && here); if (editing && type === '遺跡') { abRec = rec; syncAreaBar(); } });
+    marker.on('dragend', () => { const p = marker.getLngLat(); moveTo(rec, [+p.lng.toFixed(6), +p.lat.toFixed(6)], true); if (editing && type === '遺跡') { abRec = rec; syncAreaBar(); } });
     allMarkers.push(rec); if (rec.visBtn) paintVisited(rec); return rec;
   }
   for (const s of spots) {
@@ -2178,6 +2226,8 @@
     for (const r of allMarkers) r.marker.setDraggable(editing);
     $('hereBtn').disabled = !(editing && here && picked);
     document.body.classList.toggle('editing', editing);
+    if (!editing) { abRec = null; syncAreaBar(); }
+    if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : 0.16); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
     $('addBox').style.display = editing ? 'block' : 'none';
     if (!editing) revStop();
     if (typeof renderSlopeLines === 'function') { if (editing) slopeMarkersToPoints(); else renderSlopeLines(); }
@@ -2681,7 +2731,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12t'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12u'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
