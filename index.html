@@ -383,7 +383,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12z</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13a</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -711,7 +711,10 @@
   const AREAS = {
     '動坂': [139.755916, 35.730031, 172.5, 77.5, 25], // 都立駒込病院から西の神社まで、東西に長い（アキが遺跡地図と見比べて調整、2026-12-12）
     '駒込神明町貝塚': [139.752992, 35.731042, 167.5, 132.5, 0], // 本駒込五丁目のまわり（同上）
-    '上富士前町': [139.749763, 35.733458, 127.5, 112.5, 0] // 本駒込六丁目、六義園の東（同上）
+    '上富士前町': [139.749763, 35.733458, 127.5, 112.5, 0], // 本駒込六丁目、六義園の東（同上）
+    '駕籠町': [139.747392, 35.729905, 297.5, 100, 35], // 本駒込二丁目、斜めに細長い（同上）
+    '駕籠町南': [139.748594, 35.729217, 45, 40, 0],
+    '駒込富士前町': [139.751801, 35.729173, 100] // 本駒込二・三丁目（同上）
   };
   const AREA_KEY = 'jomon_area_v1';
   let areaFix = {}; try { areaFix = JSON.parse(localStorage.getItem(AREA_KEY) || '{}'); } catch (e) {}
@@ -2733,7 +2736,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12z'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13a'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
