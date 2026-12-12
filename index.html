@@ -172,6 +172,13 @@
   #wxBadge .wt{font-size:15px;font-weight:800;color:#5A3A12;white-space:nowrap}
   #wxBadge .wl{font-size:9px;color:#8A3B1E;font-weight:700;white-space:nowrap}
   @media (max-width:430px){#eraBar button{padding:6px 9px;font-size:13px}}
+  #ptabs{display:flex;gap:4px;padding:0 10px 6px;overflow-x:auto}
+  #ptabs button{flex:1;border:0;background:#EFE6D2;color:var(--ink);border-radius:14px;padding:6px 0;font-size:13px;font-weight:700;white-space:nowrap}
+  #ptabs button.on{background:var(--ink);color:#fff}
+  .panel.min #ptabs{display:none}
+  .panel section[data-tab]{display:none}
+  .panel[data-tab="today"] section[data-tab="today"],.panel[data-tab="map"] section[data-tab="map"],.panel[data-tab="walk"] section[data-tab="walk"],.panel[data-tab="rec"] section[data-tab="rec"],.panel[data-tab="set"] section[data-tab="set"]{display:block}
+  .panel:not([data-tab="today"]) .here{display:none}
   .kyou .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .kyou .kc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #E8D2B8;border-radius:16px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700;color:#5A3A12}
   .kyou .kc b{font-size:16px}
@@ -359,16 +366,17 @@
     </div>
     <button id="fold" aria-label="パネルをたたむ">たたむ</button>
   </header>
+  <nav id="ptabs" role="tablist"><button data-t="today" class="on">今日</button><button data-t="map">地図</button><button data-t="walk">歩く</button><button data-t="rec">記録</button><button data-t="set">設定</button></nav>
   <div class="body">
     <div class="here">
       <p id="readout">地図やしるしをタップすると、その場所の標高と地形（谷・坂・台地）の説明が出ます。</p>
       <p id="terrain"></p>
     </div>
-    <section id="kyou" class="kyou">
+    <section id="kyou" class="kyou" data-tab="today">
       <h2>もし今日が縄文時代だったら</h2>
       <p class="kh">季節を調べています…</p>
     </section>
-    <section>
+    <section data-tab="map">
       <h2>地図の色</h2>
       <div class="seg">
         <button id="palA">いまの版（土の色）</button>
@@ -376,7 +384,7 @@
       </div>
       <p class="hint" id="palNote" style="font-size:12px;margin:4px 0 0"></p>
     </section>
-    <section>
+    <section data-tab="map">
       <h2>年代を選ぶと、海の高さが変わる</h2>
       <div class="seg ep">
         <button id="now" data-ep="now">いま</button>
@@ -392,7 +400,7 @@
       </div>
       </details>
     </section>
-    <section>
+    <section data-tab="map">
       <h2>地図に出すもの</h2>
       <div class="chips">
         <button class="chip on" data-key="旧縄弥"><span class="mk jo" data-icon="jo"></span>遺跡（色で時代）</button>
@@ -403,7 +411,7 @@
       </div>
       <p class="hint" style="font-size:12px;margin:6px 0 0">遺跡は、茶＝縄文、緑＝弥生、灰＝旧石器。引いて見ているときは主な遺跡だけ、拡大すると全部出ます。坂の名前のしるしも、拡大すると出ます。</p>
     </section>
-    <section>
+    <section data-tab="walk">
       <h2>歩く</h2>
       <div class="btns">
         <button id="nearBtn" class="primary">近くのスポット</button>
@@ -411,14 +419,16 @@
         <button id="viewTokyo">東京を広く</button>
       </div>
       <div id="near"></div>
-      <h2 style="margin-top:12px">制覇</h2>
-      <div id="visited"></div>
-      <div id="album"></div>
       <h2 style="margin-top:12px">コース</h2>
       <div id="course"></div>
     </section>
-    <section>
-      <details>
+    <section data-tab="rec">
+      <h2>制覇</h2>
+      <div id="visited"></div>
+      <div id="album"></div>
+    </section>
+    <section data-tab="set">
+      <details open>
         <summary>表示の設定・使い方</summary>
         <div class="btns"><button id="introBtn">使い方をもう一度見る</button></div>
         <div class="devOnly">
@@ -457,7 +467,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zk</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13zl</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -566,7 +576,7 @@
 
   const map = new maplibregl.Map({
     container: 'map',
-    center: [139.748, 35.722], zoom: 14.3, pitch: 62, bearing: -25, maxPitch: 85,
+    center: [139.748, 35.722], zoom: 14.3, pitch: 62, bearing: -25, maxPitch: 85, attributionControl: false,
     style: {
       version: 8,
       sources: {
@@ -607,6 +617,7 @@
   map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
   const geo = new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true});
   map.addControl(geo, 'top-right');
+  if (maplibregl.AttributionControl) map.addControl(new maplibregl.AttributionControl({compact: true}), 'top-right');
   // 回転ボタン（指2本でひねっても回せる）
   map.addControl({
     onAdd(m) {
@@ -2192,7 +2203,10 @@
     const b = Math.round(t - URB_DT);
     r = el$('div', 'etemp', `いま ${t}℃ → 都市の熱と近年の温暖化（${URB_LBL}は約${URB_DT}℃）をのぞくと約${b}℃ → ${o[2]}なら およそ${b + o[0]}〜${b + o[1]}℃（推定）`); dl.after(r);
   }
-  $('wxBadge').addEventListener('click', () => { const b = $('wxBadge'); $('readout').textContent = b.title; const pnl = $('panel'); if (pnl.classList.contains('min')) $('fold').click(); const k = $('kyou'); if (k) k.scrollIntoView({block: 'start', behavior: 'smooth'}); const dm = k && k.querySelector('details.kmore'); if (dm) dm.open = true; });
+  function setTab(t) { $('panel').dataset.tab = t; for (const b of document.querySelectorAll('#ptabs button')) b.classList.toggle('on', b.dataset.t === t); try { localStorage.setItem('jomon_tab_v1', t); } catch (e) {} }
+  for (const b of document.querySelectorAll('#ptabs button')) b.addEventListener('click', () => setTab(b.dataset.t));
+  try { setTab(localStorage.getItem('jomon_tab_v1') || 'today'); } catch (e) { setTab('today'); }
+  $('wxBadge').addEventListener('click', () => { setTab('today'); const b = $('wxBadge'); $('readout').textContent = b.title; const pnl = $('panel'); if (pnl.classList.contains('min')) $('fold').click(); const k = $('kyou'); if (k) k.scrollIntoView({block: 'start', behavior: 'smooth'}); const dm = k && k.querySelector('details.kmore'); if (dm) dm.open = true; });
   $('eraNote').addEventListener('click', () => $('eraNote').classList.toggle('min'));
   for (const b of document.querySelectorAll('#eraBar button')) {
     b.addEventListener('click', () => {
@@ -3032,7 +3046,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zk'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13zl'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
