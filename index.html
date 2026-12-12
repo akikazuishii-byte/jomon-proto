@@ -170,6 +170,8 @@
   .photoview img{max-width:100%;max-height:78vh;border-radius:8px}
   .photoview .cap{color:#fff;font:700 14px var(--serif)}
   .photoview button{background:transparent;color:#fff;border-color:#fff8}
+  /* 地形の陰と判定されても薄くしない（opacityWhenCovered を変えると吹き出しが開かなくなるので、見た目だけCSSで上書き） */
+  .maplibregl-marker.mk,.maplibregl-marker.dai{opacity:1!important}
   .mk.hidden{display:none}
   .dai{pointer-events:none;font-family:var(--serif);font-weight:700;font-size:20px;letter-spacing:.35em;color:#4a4812;
     text-shadow:0 0 3px #fffbe6,0 0 3px #fffbe6,0 0 6px #fffbe6;white-space:nowrap;opacity:.9}
@@ -383,7 +385,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13e</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13f</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -882,7 +884,7 @@
     el.innerHTML = iconSvg(icon) + (dots && dots.length ? '<span class="dots">' + dots.map(d => `<i class="${d}"></i>`).join('') + '</span>' : '');
     el.setAttribute('role', 'button'); el.setAttribute('aria-label', name);
     const popup = new maplibregl.Popup({offset: 14, maxWidth: '300px'}).setDOMContent(box);
-    const marker = new maplibregl.Marker({element: el, opacityWhenCovered: '1'}).setLngLat(ll).setPopup(popup).addTo(map);
+    const marker = new maplibregl.Marker({element: el}).setLngLat(ll).setPopup(popup).addTo(map);
     el.addEventListener('click', () => { const p = {lng: ll[0], lat: ll[1]}; showHeight(p, name + 'の'); describeTerrain(p); });
     const rec = {el, ll, name, keys, marker, cls, type, box, walk: box.querySelector('a.walk')};
     rec.id = type + '|' + name;
@@ -1238,7 +1240,7 @@
   ];
   for (const [n, y, ll] of DAICHI) {
     const d = el$('div', 'dai', n); d.appendChild(el$('small', null, y));
-    new maplibregl.Marker({element: d, pitchAlignment: 'viewport', opacityWhenCovered: '1'}).setLngLat(ll).addTo(map);
+    new maplibregl.Marker({element: d, pitchAlignment: 'viewport'}).setLngLat(ll).addTo(map);
   }
   // 駅・学校は、ある程度拡大したときだけ出す
   function markZoom() {
@@ -2747,7 +2749,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13e'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13f'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
