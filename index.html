@@ -172,6 +172,8 @@
   .photoview button{background:transparent;color:#fff;border-color:#fff8}
   /* 地形の陰と判定されても薄くしない（opacityWhenCovered を変えると吹き出しが開かなくなるので、見た目だけCSSで上書き） */
   .maplibregl-marker.mk,.maplibregl-marker.dai{opacity:1!important}
+  .visit summary{cursor:pointer;font-size:12px;color:var(--ink2)}
+  body.popopen .panel{opacity:.15;pointer-events:none}
   .mk.hidden{display:none}
   .dai{pointer-events:none;font-family:var(--serif);font-weight:700;font-size:20px;letter-spacing:.35em;color:#4a4812;
     text-shadow:0 0 3px #fffbe6,0 0 3px #fffbe6,0 0 6px #fffbe6;white-space:nowrap;opacity:.9}
@@ -184,7 +186,8 @@
   /* 地図の上のしるしは地図ライブラリが位置を決めるので absolute に戻す（relative だとずれて動く） */
   .maplibregl-marker.mk{position:absolute}
   /* 吹き出し */
-  .maplibregl-popup-content{font-size:13px;line-height:1.6;color:var(--ink);background:#FFFCF4;border-radius:12px;padding:0;
+  .maplibregl-popup{z-index:40}
+  .maplibregl-popup-content{max-height:58vh;overflow:auto;font-size:13px;line-height:1.6;color:var(--ink);background:#FFFCF4;border-radius:12px;padding:0;
     box-shadow:0 6px 20px rgba(31,42,46,.25);overflow:hidden}
   .maplibregl-popup-close-button{font-size:20px;width:32px;height:32px;color:var(--ink2)}
   .pop{padding:10px 14px 12px;border-top:5px solid var(--key);max-height:58vh;overflow:auto}
@@ -385,7 +388,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13f</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13g</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -884,6 +887,7 @@
     el.innerHTML = iconSvg(icon) + (dots && dots.length ? '<span class="dots">' + dots.map(d => `<i class="${d}"></i>`).join('') + '</span>' : '');
     el.setAttribute('role', 'button'); el.setAttribute('aria-label', name);
     const popup = new maplibregl.Popup({offset: 14, maxWidth: '300px'}).setDOMContent(box);
+    if (popup.on) popup.on('open', () => document.body.classList.add('popopen')); if (popup.on) popup.on('close', () => { setTimeout(() => { if (!document.querySelector('.maplibregl-popup')) document.body.classList.remove('popopen'); }, 0); });
     const marker = new maplibregl.Marker({element: el}).setLngLat(ll).setPopup(popup).addTo(map);
     el.addEventListener('click', () => { const p = {lng: ll[0], lat: ll[1]}; showHeight(p, name + 'の'); describeTerrain(p); });
     const rec = {el, ll, name, keys, marker, cls, type, box, walk: box.querySelector('a.walk')};
@@ -1898,8 +1902,8 @@
       const ul = el$('ul', 'life'); for (const x of life) ul.appendChild(el$('li', null, x)); box.appendChild(ul);
     }
     if (s.dest) box.dataset.dest = s.dest;
-    box.appendChild(el$('div', 'visit', s.dest ? '見学できる場所があります（「ここまで歩く」で案内）' :
-      '地上に見学できるものはありません。土の中に遺跡が眠っている場所で、今は多くが住宅地です。しるしは丁目のだいたいの位置で、特定の家を指すものではありません。道から町並みを眺めて、昔の暮らしを想像してみてください。敷地に入ったり、家や人を撮ったりしないでください。'));
+    if (s.dest) box.appendChild(el$('div', 'visit', '見学できる場所があります（「ここまで歩く」で案内）'));
+    else { const dv = el$('details', 'visit'); dv.append(el$('summary', null, '見学について（地上には何もありません）'), el$('div', null, '地上に見学できるものはありません。土の中に遺跡が眠っている場所で、今は多くが住宅地です。しるしは丁目のだいたいの位置で、特定の家を指すものではありません。道から町並みを眺めて、昔の暮らしを想像してみてください。敷地に入ったり、家や人を撮ったりしないでください。')); box.appendChild(dv); }
     // 見学できる場所だけ道案内する（住宅地の中の一点へ人を連れていかない）
     if (s.dest || s.big) box.appendChild(walkLink(ll, s.dest));
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
@@ -2749,7 +2753,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13f'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13g'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
