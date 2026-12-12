@@ -147,6 +147,11 @@
   .photoview .cap{color:#fff;font:700 14px var(--serif)}
   .photoview button{background:transparent;color:#fff;border-color:#fff8}
   .mk.hidden{display:none}
+  .dai{pointer-events:none;font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:.35em;color:#5b5a1e;
+    text-shadow:0 0 3px #fffbe6,0 0 3px #fffbe6,0 0 6px #fffbe6;white-space:nowrap;opacity:.9}
+  .dai small{display:block;font-size:10px;letter-spacing:.1em;font-weight:400;text-align:center;color:#6b6a35}
+  #map.far .dai{font-size:13px}
+  #map.dai-off .dai{display:none}
   #map.z15 .mk.jo:not(.key),#map.z15 .mk.ya:not(.key),#map.z15 .mk.kyu:not(.key){display:none}
   #map.z16 .mk.saka:not(.cand){display:none}
   body.editing #map .mk.saka{display:inline-flex}
@@ -340,7 +345,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12k</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-12l</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1138,10 +1143,22 @@
     box.appendChild(el$('div', 'src', '位置：国土地理院 地名検索'));
     addMarker({cls: 'park wide', icon: 'park', ll: [lng, lat], box, keys: ['園', '常'], name: n, type: '公園'});
   }
+  // 文京区の5つの台地の名前（文京区「文京区の地形」：関口台・小日向台・小石川台・白山台・本郷台）。位置は台地のまん中あたりの目安
+  const DAICHI = [
+    ['関口台', 'せきぐちだい', [139.7232, 35.7142]],
+    ['小日向台', 'こひなただい', [139.7352, 35.7128]],
+    ['小石川台', 'こいしかわだい', [139.7398, 35.7196]],
+    ['白山台', 'はくさんだい', [139.7488, 35.7232]],
+    ['本郷台', 'ほんごうだい', [139.7612, 35.7128]]
+  ];
+  for (const [n, y, ll] of DAICHI) {
+    const d = el$('div', 'dai', n); d.appendChild(el$('small', null, y));
+    new maplibregl.Marker({element: d, pitchAlignment: 'viewport'}).setLngLat(ll).addTo(map);
+  }
   // 駅・学校は、ある程度拡大したときだけ出す
   function markZoom() {
     const z = map.getZoom(), m = document.getElementById('map');
-    m.classList.toggle('far', z < 14.3); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16);
+    m.classList.toggle('far', z < 14.3); m.classList.toggle('dai-off', z < 12.8 || z > 17); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16);
   }
   map.on('zoomend', markZoom); markZoom();
 
@@ -2549,7 +2566,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12k'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-12l'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
