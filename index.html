@@ -429,7 +429,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13v</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-13w</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2953,7 +2953,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13v'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-13w'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3374,6 +3374,10 @@
     else if (se === '秋') li('想像', 'i', `今日は${sky || 'おだやか'}。ムラのみんなで、台地の林へ木の実を拾いに出かけたかもしれません。`);
     else if (se === '春') li('想像', 'i', `今日は${sky || 'おだやか'}。潮が引いたら、干潟へ貝をとりに行こう、という日かもしれません。`);
     else li('想像', 'i', `今日は${sky || 'おだやか'}。海がおだやかなら、丸木舟で漁に出る日かもしれません。`);
+    // 土器づくり（事実：縄文の生活誌 第五章の粘土採掘・秋の土器づくり、知られざる縄文ライフ p.96〜97 のカレンダー中央の土器づくり）
+    li('土器', 'f', '縄文土器は、粘土をひものようにして積み上げて形を作り、縄を転がして模様をつけ、よく乾かしてから野焼きで焼きました。粘土は近くの土を掘ってとりました（多摩ニュータウンでは数百の採掘穴）。');
+    if (rain || snow) li('想像', 'i', '雨の日は、粘土をこねて形を作っておく日。焼くのは、乾いた晴れの日まで待ったかもしれません。');
+    else if (wind < 5 && code != null && code <= 3) li('想像', 'i', '晴れて風の弱い今日は、乾かしておいた土器を、まとめて野焼きするのにいい日だったかもしれません。');
     const ma = moonAge(d), sk = sekki(d);
     if (sk) li('祈り', 's', `今日は${sk}のころ。縄文の人も、季節の節目に集まって祀りをしたのでは、と考えられています（はっきりとは分かっていません）。`);
     else if (ma >= 13.8 && ma <= 15.8) li('祈り', 's', '今夜は満月のころ。満月や新月にも祀りをしたかもしれない、という説があります。');
@@ -3381,7 +3385,7 @@
     box.innerHTML = '';
     box.append(el$('h2', null, 'もし今日が縄文時代だったら'), el$('p', 'kh', `${d.getMonth() + 1}月${d.getDate()}日・縄文の${se}` + (w ? `｜いまの天気 ${sky}・${temp}℃` : '')));
     const ul = el$('ul'); items.forEach(x => ul.appendChild(x)); box.appendChild(ul);
-    box.appendChild(el$('div', 'src', '季節の恵み：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo'));
+    box.appendChild(el$('div', 'src', '季節の恵みと土器づくり：岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』（小林達雄の縄文カレンダー）。「想像」は今日の天気からの想像です。天気：Open-Meteo'));
   }
   renderKyou();
   // はじめて開いた人に、海が満ちていく様子を見せる（何のアプリかが10秒で分かるように）
