@@ -463,7 +463,7 @@
       <ul class="notes" style="font-size:12px;line-height:1.6;padding-left:18px;margin:0 0 10px">
         <li>縄文の気温：いまの気温から、都市の熱と近年の温暖化の分（気象庁「ヒートアイランド監視報告」。東京の100年あたりの上昇を季節・昼夜別に）を引き、縄文前期は年平均で2〜3℃高く、旧石器のいちばん寒いころは7〜8℃低いとして出した推定です。天気は現在地のいまの天気（Open-Meteo）。</li>
         <li>海の高さ：縄文前期＋4m、縄文後期の終わり＋3m、弥生0mは地図上の推定です（貝塚爽平『東京の自然史』ほか）。下町はその後の沈下や盛土で当時の地面と違います。</li>
-        <li>「今日の縄文」のくらし・コーデ・いまごろは、資料にある季節の恵みや道具、服、飾り、料理をもとに、今日の天気と時間に合わせて描いた想像の場面です（岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』、小林達雄の縄文カレンダー）。</li>
+        <li>「今日の縄文」のくらし・今日の恵み・いまごろ・服の季節の知らせは、資料にある季節の恵みや道具、服、料理をもとに、今日の天気と時間に合わせて描いた想像の場面です（岡村道雄『縄文の生活誌』、譽田亜紀子『知られざる縄文ライフ』、小林達雄の縄文カレンダー）。</li>
         <li>時代の気温・植物・海のようすは、『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモから。年代や数字は研究によって違います。</li>
         <li>縄文へ行ったときの水色の網は、国土地理院「地形分類（自然地形）」の谷底平野・氾濫平野、後背低地・湿地、旧河道などです。いまより谷底が深かった縄文時代には、入り江や湿地だった可能性がある低地として重ねています。</li>
         <li>しるしの位置や遺跡の範囲は、丁目の代表点や地図を見比べて描いた目安です。</li>
@@ -507,7 +507,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14j</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14k</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -3109,7 +3109,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14j'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14k'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -3563,20 +3563,27 @@
         : h < 16 ? '昼。それぞれの仕事に出ているころ（季節の仕事は上を見てね）。'
         : '夕方。とってきた物をムラに持ち帰り、土器で煮て、みんなで分けるころ。';
       li('いまごろ', 's', t); var imaShort = t.split('。')[0] + '。'; }
-    // 今日の縄文コーデ（服・飾り・ごはん）。事実：服は編布（カラムシ・アカソの糸、岡村『縄文の生活誌』p.180〜182、譽田 p.78〜79）、
-    // 毛皮は交易品にもなった（譽田 p.106〜107）、飾りは耳飾り・ヒスイ・コハク・貝輪・サメの歯（譽田 p.66〜69）、料理は煮る・燻す・焼く・蒸す、木の実のアク抜きと縄文クッキー（譽田 p.100〜101、岡村 p.172〜179）。
-    let shortLine = '', nowLine = '';
+    // 今日の恵み（ごはん）。事実：料理は煮る・燻す・焼く・蒸す、木の実のアク抜きと縄文クッキー（譽田 p.100〜101、岡村 p.172〜179）。
+    // 服は毎日変わらないので、毎日のカードには出さない（2026-12-13 アキ）。推定気温が境目を越えた日だけ一言出す。
+    // 服の事実：編布（カラムシ・アカソの糸、岡村『縄文の生活誌』p.180〜182、譽田 p.78〜79）、冬は毛皮・なめし革（譽田 p.30〜31）。衣替えの習慣は縄文にはない（譽田 p.31）ので「衣がえ」とは書かない。
+    let nowLine = '', fukuChip = null;
+    const meshi = {春: '貝のスープ。アサリやハマグリを土器で煮て、ゆで汁ごと', 夏: '焼いた魚。食べきれない分は干物や燻製に', 秋: 'ドングリやトチはアク抜きして団子に。クリやクルミの粉にヤマイモをまぜた縄文クッキー', 冬: 'イノシシやシカの鍋。木の実や山菜を入れて土器でぐつぐつ'}[se];
+    li('今日の恵み', 'i', meshi + '。');
     if (temp != null) {
-      const jt = (w.temperature_2m - URB_DT) + 2.5, fest = !!sekki(d) || (moonAge(d) >= 13.8 && moonAge(d) <= 15.8) || moonAge(d) <= 1 || moonAge(d) >= 28.5;
-      const fuku = jt < 8 ? 'カラムシの糸で編んだ服（編布）の上に、シカやイノシシの毛皮をはおって' : jt < 18 ? '編布の服に、朝晩は毛皮を一枚' : '編布の服一枚で。木陰を選んで歩こう';
-      const kaz = fest ? '今日は祀りの日かも。土の耳飾りに、ヒスイやコハクの玉、貝の腕輪（貝輪）で正装を' : '普段は土の耳飾りと、貝の腕輪（貝輪）くらいで身軽に';
-      const meshi = {春: '貝のスープ。アサリやハマグリを土器で煮て、ゆで汁ごと', 夏: '焼いた魚。食べきれない分は干物や燻製に', 秋: 'ドングリやトチはアク抜きして団子に。クリやクルミの粉にヤマイモをまぜた縄文クッキー', 冬: 'イノシシやシカの鍋。木の実や山菜を入れて土器でぐつぐつ'}[se];
-      const co = el$('li', 'coord'); co.append(el$('span', 'tg i', 'コーデ'), el$('b', null, `今日の縄文コーデ（約${Math.round(jt)}℃）`));
-      const cul = el$('ul'); [['服', fuku], ['飾り', kaz], ['ごはん', meshi]].forEach(([a, b]) => { const l = el$('li'); l.append(el$('b', null, a + '：'), b); cul.appendChild(l); });
-      co.appendChild(cul); 
-      items.push(co);
-      shortLine = `服は${jt < 8 ? '編布に毛皮' : jt < 18 ? '編布、朝晩は毛皮' : '編布一枚'}、ごはんは${{春: '貝のスープ', 夏: '焼き魚', 秋: 'ドングリ団子', 冬: 'イノシシやシカの鍋'}[se]}`;
+      const jt = (w.temperature_2m - URB_DT) + 2.5;
       nowLine = `縄文前期なら約${Math.round(jt)}℃`;
+      try {
+        const today = d.toDateString();
+        let st = JSON.parse(localStorage.getItem('jomon_fuku_v1') || 'null');
+        const band = jt < 9 ? 'cold' : jt > 11 ? 'warm' : (st ? st.band : (jt < 10 ? 'cold' : 'warm'));
+        if (!st) st = {band, day: ''};
+        else if (st.band !== band) st = {band, day: today};
+        localStorage.setItem('jomon_fuku_v1', JSON.stringify(st));
+        if (st.day === today) {
+          if (band === 'cold') { fukuChip = ['coat', '毛皮の季節']; li('服', 'i', '縄文の気温が10℃を下回りました。今日から、編布の服の上にシカやイノシシの毛皮をはおる季節です。'); }
+          else { fukuChip = ['shirt', '編布の季節']; li('服', 'i', '縄文の気温が10℃を上回りました。毛皮をぬいで、カラムシの糸で編んだ服（編布）で歩ける季節です。'); }
+        }
+      } catch (e) {}
     }
     // 土器づくり（事実：縄文の生活誌 第五章の粘土採掘・秋の土器づくり、知られざる縄文ライフ p.96〜97 のカレンダー中央の土器づくり）
     li('土器', 'f', '縄文土器は、粘土をひものようにして積み上げて形を作り、縄を転がして模様をつけ、よく乾かしてから野焼きで焼きました。粘土は近くの土を掘ってとりました（多摩ニュータウンでは数百の採掘穴）。');
@@ -3594,7 +3601,7 @@
     if (nowLine) chips.push(['temp', '縄文前期 ' + nowLine.replace('縄文前期なら約', '')]);
     chips.push({春: ['shell', '貝と山菜'], 夏: ['fish', '漁の季節'], 秋: ['nut', '木の実'], 冬: ['deer', '狩りの季節']}[se]);
     chips.push((h >= 19 || h < 5) ? ['fire', '炉を囲む夜'] : h < 9 ? ['fire', '朝の煮炊き'] : h < 16 ? ['bow', '仕事に出るころ'] : ['bowl', 'みんなで分ける夕方']);
-    if (temp != null) chips.push(Math.round(temp - URB_DT) + 2.5 < 8 ? ['coat', '毛皮をはおって'] : ['shirt', '編布の服']);
+    if (fukuChip) chips.push(fukuChip);
     chips.push({春: ['bowl', '貝のスープ'], 夏: ['fish', '焼き魚'], 秋: ['cookie', '縄文クッキー'], 冬: ['bowl', 'シカ鍋']}[se]);
     if (rain || snow) chips.push(['house', '家で手仕事']); else if (wind >= 8) chips.push(['boat', '舟は出さない']);
     const sm = el$('div', 'kchips'); for (const [ic, tx] of chips) { const c = el$('span', 'kc'); c.innerHTML = kcSvg(ic); c.append(tx); sm.appendChild(c); } box.appendChild(sm); { const mc = $('minChips'); if (mc) { const keep = mc.querySelector('.seachip'); mc.innerHTML = ''; if (keep) mc.append(keep); mc.append(...[...sm.children].map(c => c.cloneNode(true))); mc.onclick = () => { if ($('panel').classList.contains('min')) $('fold').click(); setTab('today'); }; } }
