@@ -142,6 +142,9 @@
   .fixmsg{font-size:11.5px;color:var(--key);margin-top:4px}
   .mk.story{background:var(--key);border-color:var(--gold);width:32px;height:32px}
   .mk.start{background:var(--ink);border-color:var(--gold)}
+  /* 竪穴住居の絵が出ている遺跡は、まん中の丸いアイコンを消す（名前の札とタップできる所は残す） */
+  body:not(.editing) #map:not(.z145) .mk.mura{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  body:not(.editing) #map:not(.z145) .mk.mura > svg, body:not(.editing) #map:not(.z145) .mk.mura .dots{visibility:hidden}
   .mk.big{width:46px;height:46px;border:4px solid #D9A62E;box-shadow:0 0 0 5px rgba(217,166,46,.35),0 3px 10px rgba(0,0,0,.35)}
   .mk.big svg{width:26px;height:26px}
   .keycard{background:#FBF1D6;border:1px solid #E2C27A;border-radius:10px;padding:8px 10px;margin:6px 0 8px}
@@ -509,7 +512,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14q</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14r</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1424,7 +1427,7 @@
   // 駅・学校は、ある程度拡大したときだけ出す
   function markZoom() {
     const z = map.getZoom(), m = document.getElementById('map');
-    m.classList.toggle('far', z < 14.3); m.classList.toggle('dai-off', z < 12.8 || z > 17); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16);
+    m.classList.toggle('far', z < 14.3); m.classList.toggle('dai-off', z < 12.8 || z > 17); m.classList.toggle('z15', z < 15); m.classList.toggle('z16', z < 16); m.classList.toggle('z145', z < 14.5);
   }
   map.on('zoomend', markZoom); markZoom();
   // 前回見ていた場所で開く
@@ -2231,7 +2234,7 @@
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
     const key = s.key || s.big || !!s.dest || (typeof s.s === 'string' && s.s.includes(RK));
     const trapIcon = trapOnly(s) && !/貝塚/.test(s.k || ''); // 貝塚もある遺跡群は、狩り場だけとは言えないので除く
-    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'}); srec.kura = kurashiOf(s);
+    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'}); srec.kura = kurashiOf(s); if (srec.kura.includes('ie')) srec.el.classList.add('mura');
     { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
     { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
@@ -2527,6 +2530,8 @@
       layout: {'icon-image': ['concat', 'kura-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, ['case', ['==', ['get', 'k'], 'house'], 0.6, 0.65], 17, ['case', ['==', ['get', 'k'], 'house'], 1.25, 1.1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
         'text-field': ['step', ['zoom'], '', 16, ['get', 'l']], 'text-size': 11, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-optional': true},
       paint: {'text-color': '#4A3010', 'text-halo-color': '#FFFDF6', 'text-halo-width': 1.5}});
+    map.on('click', 'kurashi', e => { const f = e.features && e.features[0]; if (!f) return; const r = allMarkers.find(x => x.type === '遺跡' && x.name === f.properties.n); if (r && !r.marker.getPopup().isOpen()) { r.marker.togglePopup(); r.el.click(); } });
+    map.on('mouseenter', 'kurashi', () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'kurashi', () => { map.getCanvas().style.cursor = ''; });
     applyAreas();
   });
   // 立ち上げたら現在地から始める（許可されなかったときは、いつもの文京区の眺めのまま）
@@ -3180,7 +3185,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14q'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14r'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
