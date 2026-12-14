@@ -473,6 +473,7 @@
         <li>遺跡の範囲の中の竪穴住居の絵と「料理の火・貝塚・漁・狩り・お墓」のしるしは、その遺跡で見つかったもの（東京都遺跡地図情報・発掘調査報告書）から選んだ絵です。置いた位置は範囲の中の目安で、実際に見つかった場所ではありません。竪穴住居の数も、範囲の広さに合わせた絵で、見つかった軒数ではありません。</li>
         <li>動坂・千駄木貝塚・駒込神明町貝塚・林町・一行院跡の説明は、各遺跡の発掘調査報告書によります（動坂貝塚調査会『文京区 動坂遺跡』1978、文京区教育委員会『文京区千駄木貝塚他発掘調査報告書』1989・『林町遺跡 第4地点』2024、文京区遺跡調査会『一行院跡ほか』2003）。動坂5号住居の人骨を報告書の一部は「女児」としていますが、性別に触れない章もあるため「子ども」としました。千駄木貝塚の人骨は、歴史館の展示では「20歳代後半の男性」とされていますが、報告書（1989）では1体は青年期で性別不明、もう1体は成人〜壮年の男性の可能性が大きいとされ、どちらを指すか確かめられていないため年齢・性別は書いていません。林町のお墓の穴は、石器の出方から報告書が「土坑墓の可能性」としたものです。</li>
         <li>動坂の「15人ほど」は、同じころに建っていた家を3軒ほどとする報告書の見方（安孫子昭二）に、1軒5〜6人（譽田亜紀子『知られざる縄文ライフ』p.38）をかけた数です。竪穴住居が10〜30年ほどもつことも同書p.40〜41によります。</li>
+        <li>貝塚のしるしの「送る場所」は、役目を終えた物を送る儀礼の場とする説（『知られざる縄文ライフ』p.48〜49）と、死者を貝殻で覆って葬ったとする見方（『文京区千駄木貝塚他発掘調査報告書』が引く前田潮1983）によります。</li>
       </ul>
       <details open>
         <summary>表示の設定・使い方</summary>
@@ -513,7 +514,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14s</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14t</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2531,7 +2532,8 @@
       layout: {'icon-image': ['concat', 'kura-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, ['case', ['==', ['get', 'k'], 'house'], 0.6, 0.65], 17, ['case', ['==', ['get', 'k'], 'house'], 1.25, 1.1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
         'text-field': ['step', ['zoom'], '', 16, ['get', 'l']], 'text-size': 11, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-optional': true},
       paint: {'text-color': '#4A3010', 'text-halo-color': '#FFFDF6', 'text-halo-width': 1.5}});
-    map.on('click', 'kurashi', e => { const f = e.features && e.features[0]; if (!f) return; const r = allMarkers.find(x => x.type === '遺跡' && x.name === f.properties.n); if (r && !r.marker.getPopup().isOpen()) { r.marker.togglePopup(); r.el.click(); } });
+    map.on('click', 'kurashi', e => { const f = e.features && e.features[0]; if (!f) return; const r = allMarkers.find(x => x.type === '遺跡' && x.name === f.properties.n); if (f.properties.k === 'kai') { new maplibregl.Popup({offset: 14, maxWidth: '240px', focusAfterOpen: false}).setLngLat(f.geometry.coordinates).setHTML('<b>貝塚</b><br>ゴミ捨て場ではなく、使い終えた物や亡くなった人を「送る」場所でもありました。動坂や千駄木では、住まなくなった家に人を葬り、その上を貝殻が覆っていました。貝殻のカルシウムが、骨を何千年も守ってきたのです。').addTo(map); return; }
+      if (r && !r.marker.getPopup().isOpen()) { r.marker.togglePopup(); r.el.click(); } });
     map.on('mouseenter', 'kurashi', () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'kurashi', () => { map.getCanvas().style.cursor = ''; });
     applyAreas();
   });
@@ -3186,7 +3188,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14s'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14t'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
