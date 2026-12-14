@@ -519,7 +519,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15d</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15e</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -921,7 +921,7 @@
   };
   const kuraCanvas = k => { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round'; KURA_DRAW[k](g); return cv; };
   const kuraURL = {}; const kuraSrc = k => kuraURL[k] || (kuraURL[k] = (() => { try { return kuraCanvas(k).toDataURL(); } catch (e) { return ''; } })());
-  const KURA_CAP = {ie: '家', hi: '炉・料理', kai: '貝塚', ryo: '漁', kari: '狩り'};
+  const KURA_CAP = {ie: '家', hi: '炉', kai: '貝塚', ryo: '漁', kari: '狩り'};
   const KURA_IMG = {
     ie: ['#8B5A2B', ['M3 13 12 4l9 9', 'M6 11v9h12v-9']],
     hi: ['#C8501E', ['M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 1.5-2 1.5-3 2 2 2.5 4 2.5 7 0 3-2 6-6 6Z']],
@@ -3218,7 +3218,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15d'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15e'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
