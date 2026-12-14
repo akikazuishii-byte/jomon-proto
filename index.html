@@ -474,7 +474,7 @@
         <li>時代の気温・植物・海のようすは、『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモから。年代や数字は研究によって違います。</li>
         <li>縄文へ行ったときの水色の網は、国土地理院「地形分類（自然地形）」の谷底平野・氾濫平野、後背低地・湿地、旧河道などです。いまより谷底が深かった縄文時代には、入り江や湿地だった可能性がある低地として重ねています。</li>
         <li>しるしの位置や遺跡の範囲は、丁目の代表点や地図を見比べて描いた目安です。</li>
-        <li>遺跡の範囲の中の竪穴住居・落とし穴の絵と、吹き出しの炉・貝の山・丸木舟・弓矢の絵は、その遺跡で見つかったもの（東京都遺跡地図情報・発掘調査報告書）から選んだ絵です。家の絵の位置は範囲の中の目安で、実際に見つかった場所ではありません。家の数も、範囲の広さに合わせた絵で、見つかった軒数ではありません。</li>
+        <li>遺跡の範囲の中の竪穴住居・けものの足あとの絵と、吹き出しの炉・貝の山・丸木舟・弓矢の絵は、その遺跡で見つかったもの（東京都遺跡地図情報・発掘調査報告書）から選んだ絵です。家の絵の位置は範囲の中の目安で、実際に見つかった場所ではありません。家の数も、範囲の広さに合わせた絵で、見つかった軒数ではありません。</li>
         <li>動坂・千駄木貝塚・駒込神明町貝塚・林町・一行院跡の説明は、各遺跡の発掘調査報告書によります（動坂貝塚調査会『文京区 動坂遺跡』1978、文京区教育委員会『文京区千駄木貝塚他発掘調査報告書』1989・『林町遺跡 第4地点』2024、文京区遺跡調査会『一行院跡ほか』2003）。動坂5号住居の人骨を報告書の一部は「女児」としていますが、性別に触れない章もあるため「子ども」としました。千駄木貝塚の人骨は、歴史館の展示では「20歳代後半の男性」とされていますが、報告書（1989）では1体は青年期で性別不明、もう1体は成人〜壮年の男性の可能性が大きいとされ、どちらを指すか確かめられていないため年齢・性別は書いていません。林町のお墓の穴は、石器の出方から報告書が「土坑墓の可能性」としたものです。</li>
         <li>動坂の「15人ほど」は、同じころに建っていた家を3軒ほどとする報告書の見方（安孫子昭二）に、1軒5〜6人（譽田亜紀子『知られざる縄文ライフ』p.38）をかけた数です。竪穴住居が10〜30年ほどもつことも同書p.40〜41によります。</li>
         <li>子どもの生存（15歳まで約半分）と65歳以上の長生きの話は、『知られざる縄文ライフ』p.84〜85（民族事例と、貝塚9遺跡86体の人骨で65歳以上が約3割という報告）によります。骨から年齢を見る方法で結果が変わり、岡村道雄『縄文の生活誌』は15歳の平均余命を16年ほどとしています。「みんなで育てた」は想像の場面です。</li>
@@ -519,7 +519,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15f</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15g</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -918,16 +918,15 @@
       g.fillStyle = '#2E2A30'; g.beginPath(); g.moveTo(66, 36); g.lineTo(56, 31); g.lineTo(58, 36); g.lineTo(56, 41); g.closePath(); g.fill();
       g.strokeStyle = '#B5482A'; g.lineWidth = 2; g.beginPath(); g.moveTo(12, 36); g.lineTo(8, 31); g.moveTo(12, 36); g.lineTo(8, 41); g.stroke();
     },
-    wana: g => { // 落とし穴（底にとがった杭）
-      g.fillStyle = 'rgba(60,40,20,0.2)'; g.beginPath(); g.ellipse(36, 50, 32, 12, 0, 0, 2 * Math.PI); g.fill();
-      g.beginPath(); g.ellipse(36, 46, 26, 10, 0, 0, 2 * Math.PI); g.fillStyle = '#3A2614'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8B6B3E'; g.stroke();
-      g.strokeStyle = '#C9A46A'; g.lineWidth = 2.5; for (const x of [24, 31, 38, 45]) { g.beginPath(); g.moveTo(x, 50); g.lineTo(x + 2, 36); g.stroke(); }
-      g.strokeStyle = '#6E8B3D'; g.lineWidth = 2; for (const [x, y] of [[10, 44], [14, 40], [58, 42], [62, 46], [34, 34], [42, 35]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 7); g.moveTo(x, y); g.lineTo(x + 3, y - 6); g.stroke(); }
+    wana: g => { // けものの足あと（狩り場。彩さん案C、2026-12-15）
+      g.fillStyle = '#5A3E1E';
+      const hoof = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); for (const dx of [-4.5, 4.5]) { g.beginPath(); g.moveTo(dx, -8); g.quadraticCurveTo(dx + (dx > 0 ? 6 : -6), 0, dx, 7); g.quadraticCurveTo(dx + (dx > 0 ? -2 : 2), 0, dx, -8); g.fill(); } g.restore(); };
+      hoof(16, 58, -0.7); hoof(28, 46, -0.7); hoof(42, 32, -0.7); hoof(56, 18, -0.7);
     },
   };
   const kuraCanvas = k => { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round'; KURA_DRAW[k](g); return cv; };
   const kuraURL = {}; const kuraSrc = k => kuraURL[k] || (kuraURL[k] = (() => { try { return kuraCanvas(k).toDataURL(); } catch (e) { return ''; } })());
-  const KURA_CAP = {ie: '家', hi: '炉', kai: '貝塚', ryo: '漁', kari: '狩り', wana: '落とし穴'};
+  const KURA_CAP = {ie: '家', hi: '炉', kai: '貝塚', ryo: '漁', kari: '狩り', wana: '狩り場'};
   const KURA_IMG = {
     ie: ['#8B5A2B', ['M3 13 12 4l9 9', 'M6 11v9h12v-9']],
     hi: ['#C8501E', ['M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 1.5-2 1.5-3 2 2 2.5 4 2.5 7 0 3-2 6-6 6Z']],
@@ -3227,7 +3226,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15f'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15g'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
