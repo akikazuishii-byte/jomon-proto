@@ -467,6 +467,7 @@
         <li>時代の気温・植物・海のようすは、『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモから。年代や数字は研究によって違います。</li>
         <li>縄文へ行ったときの水色の網は、国土地理院「地形分類（自然地形）」の谷底平野・氾濫平野、後背低地・湿地、旧河道などです。いまより谷底が深かった縄文時代には、入り江や湿地だった可能性がある低地として重ねています。</li>
         <li>しるしの位置や遺跡の範囲は、丁目の代表点や地図を見比べて描いた目安です。</li>
+        <li>遺跡の範囲の中の「家・料理の火・貝塚・漁・狩り・お墓」のしるしは、その遺跡で見つかったもの（東京都遺跡地図情報・発掘調査報告書）から選んだ絵です。置いた位置は範囲の中の目安で、実際に見つかった場所ではありません。</li>
         <li>動坂・千駄木貝塚・駒込神明町貝塚・林町・一行院跡の説明は、各遺跡の発掘調査報告書によります（動坂貝塚調査会『文京区 動坂遺跡』1978、文京区教育委員会『文京区千駄木貝塚他発掘調査報告書』1989・『林町遺跡 第4地点』2024、文京区遺跡調査会『一行院跡ほか』2003）。動坂5号住居の人骨を報告書の一部は「女児」としていますが、性別に触れない章もあるため「子ども」としました。千駄木貝塚の人骨は、歴史館の展示では「20歳代後半の男性」とされていますが、報告書（1989）では1体は青年期で性別不明、もう1体は成人〜壮年の男性の可能性が大きいとされ、どちらを指すか確かめられていないため年齢・性別は書いていません。林町のお墓の穴は、石器の出方から報告書が「土坑墓の可能性」としたものです。</li>
       </ul>
       <details open>
@@ -508,7 +509,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14m</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14n</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -874,6 +875,15 @@
   const AREA_COL = {縄: '#B5532F', 弥: '#3C6E4F', 旧: '#56636B'};
   function circlePoly(c, r) { return ellipsePoly(c, r, r, 0); }
   // だ円：rx＝横の半分の長さ(m)、ry＝縦の半分の長さ(m)、deg＝向き（度。0で横長が東西）
+  const KURA_IMG = {
+    ie: ['#8B5A2B', ['M3 13 12 4l9 9', 'M6 11v9h12v-9']],
+    hi: ['#C8501E', ['M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 1.5-2 1.5-3 2 2 2.5 4 2.5 7 0 3-2 6-6 6Z']],
+    kai: ['#9A6B3F', ['M4 15c0-5 3.6-9 8-9s8 4 8 9H4Z', 'M12 6v9M8 7.5 9.5 15M16 7.5 14.5 15']],
+    ryo: ['#1F6FB2', ['M3 12c3-4 9-5 13 0-4 5-10 4-13 0Z', 'M16 12l5-3.5v7Z']],
+    kari: ['#4E7A2E', ['M6 3c6 3 6 15 0 18M6 3v18M3 12h16M16 9l3 3-3 3']],
+    haka: ['#6B5B95', ['M3 19c2-6 5.5-9 9-9s7 3 9 9Z', 'M12 10V4M9.5 6h5']]
+  };
+  const KURA_LBL = {ie: '家', hi: '料理の火', kai: '貝塚', ryo: '漁', kari: '狩り', haka: 'お墓'};
   function ellipsePoly(c, rx, ry, deg) {
     const pts = [], mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(c[1] * Math.PI / 180)), t = (deg || 0) * Math.PI / 180;
     for (let i = 0; i <= 64; i++) {
@@ -892,6 +902,20 @@
       fs.push({type: 'Feature', properties: {c: visited[r.id] ? '#6B3FA0' : /\bbig\b/.test(r.cls) ? '#D9A62E' : AREA_COL[k], n: r.name, b: /\bbig\b/.test(r.cls) ? 1 : 0}, geometry: {type: 'Polygon', coordinates: ellipsePoly([a[0], a[1]], a[2], a[3] ?? a[2], a[4] || 0)}});
     }
     src.setData({type: 'FeatureCollection', features: fs});
+    const ks = map.getSource('kurashi');
+    if (ks) {
+      const kf = [];
+      for (const r of allMarkers) {
+        if (r.type !== '遺跡' || !r.kura || !r.kura.length) continue; const a = areaOf(r.name); if (!a) continue;
+        const n = r.kura.length, rx = a[2], ry = a[3] ?? a[2], t = (a[4] || 0) * Math.PI / 180, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(a[1] * Math.PI / 180));
+        r.kura.forEach((k, i) => {
+          const ang = n === 1 ? 0 : i / n * 2 * Math.PI + Math.PI / 2, f = n === 1 ? 0 : 0.5;
+          const x = rx * f * Math.cos(ang), y = ry * f * Math.sin(ang), X = x * Math.cos(t) - y * Math.sin(t), Y = x * Math.sin(t) + y * Math.cos(t);
+          kf.push({type: 'Feature', properties: {k, l: KURA_LBL[k], n: r.name}, geometry: {type: 'Point', coordinates: [a[0] + X * mLng, a[1] + Y * mLat]}});
+        });
+      }
+      ks.setData({type: 'FeatureCollection', features: kf});
+    }
   }
   function setArea(rec, r) { setAreaShape(rec, r, r, 0); }
   function setAreaShape(rec, rx, ry, deg) {
@@ -2101,6 +2125,18 @@
   const GLOSS = [['包蔵地', '土の中に遺跡が眠っている所'], ['集落', 'ムラ（人が住んでいた所）'], ['貝塚', '食べた貝のからなどを捨てた所'], ['環濠', 'ムラを囲む堀'],
     ['埋甕', '地面に埋めた土器'], ['竪穴住居', '地面を掘り下げて建てた家'], ['方形周溝墓', '四角い溝で囲んだお墓'], ['石鏃', '石のやじり'], ['集石', '焼けた石を集めた料理のあと'],
     ['屋敷', '江戸時代の屋敷のあと'], ['社寺', '神社やお寺のあと'], ['国史跡', '国が大切に守ると決めた遺跡']];
+  // 遺跡の範囲に置く「くらしのしるし」：その遺跡で実際に見つかったもの（縄文の分だけ）から選ぶ（アキの発案 2026-12-14）
+  function kurashiOf(s) {
+    if (!/縄/.test(s.e || '')) return [];
+    const f = s.f || FOUND[s.n] || '', jo = (f.match(/縄文：([^／]*)/) || [])[1] || '', t = s.t || '', out = [];
+    if (/家の跡|住居/.test(jo)) out.push('ie');
+    if (/炉|集石|焼けた石/.test(jo)) out.push('hi');
+    if (/貝塚/.test(s.k || '') || /貝塚/.test(jo)) out.push('kai');
+    if (/網のおもり|セイゴ|マダイ/.test(t)) out.push('ryo');
+    if (/落とし?穴/.test(jo) || /イノシシ|やじり/.test(t)) out.push('kari');
+    if (/お墓|墓/.test(jo)) out.push('haka');
+    return out;
+  }
   function trapOnly(s) { const f = s.f || FOUND[s.n] || '', jo = (f.match(/縄文：([^／]*)/) || [])[1] || ''; return /落とし?穴/.test(jo) && !/家の跡|住居/.test(jo); }
   // 目玉の遺跡：ひとこと見出しと「いつ／何があった／いま見られるもの」（中身は各遺跡の本文と出典から）
   const KEYCARD = {
@@ -2187,7 +2223,7 @@
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
     const key = s.key || s.big || !!s.dest || (typeof s.s === 'string' && s.s.includes(RK));
     const trapIcon = trapOnly(s) && !/貝塚/.test(s.k || ''); // 貝塚もある遺跡群は、狩り場だけとは言えないので除く
-    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'});
+    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'}); srec.kura = kurashiOf(s);
     { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
     { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
@@ -2458,6 +2494,20 @@
     map.addLayer({id: 'area-fill', type: 'fill', source: 'areas', paint: {'fill-color': ['get', 'c'], 'fill-opacity': ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]}});
     map.addLayer({id: 'area-line-big', type: 'line', source: 'areas', filter: ['==', ['get', 'b'], 1], paint: {'line-color': '#B8860B', 'line-width': 3, 'line-opacity': 0.95}});
     map.addLayer({id: 'area-line', type: 'line', source: 'areas', filter: ['!=', ['get', 'b'], 1], paint: {'line-color': ['get', 'c'], 'line-width': 1.6, 'line-opacity': 0.8, 'line-dasharray': [3, 2]}});
+    map.addSource('kurashi', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    try {
+      for (const [k, [col, path]] of Object.entries(KURA_IMG)) {
+        const S = 56, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
+        g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 2 * Math.PI); g.fillStyle = '#FFFDF6'; g.fill(); g.lineWidth = 4; g.strokeStyle = col; g.stroke();
+        g.save(); g.translate(S / 2 - 15, S / 2 - 15); g.scale(30 / 24, 30 / 24); g.strokeStyle = col; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+        for (const d of path) g.stroke(new Path2D(d)); g.restore();
+        map.addImage('kura-' + k, g.getImageData(0, 0, S, S), {pixelRatio: 2});
+      }
+    } catch (e) {}
+    map.addLayer({id: 'kurashi', type: 'symbol', source: 'kurashi', minzoom: 15,
+      layout: {'icon-image': ['concat', 'kura-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 17, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        'text-field': ['step', ['zoom'], '', 16, ['get', 'l']], 'text-size': 11, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-optional': true},
+      paint: {'text-color': '#4A3010', 'text-halo-color': '#FFFDF6', 'text-halo-width': 1.5}});
     applyAreas();
   });
   // 立ち上げたら現在地から始める（許可されなかったときは、いつもの文京区の眺めのまま）
@@ -2607,7 +2657,7 @@
     $('hereBtn').disabled = !(editing && here && picked);
     document.body.classList.toggle('editing', editing);
     if (!editing) { abRec = null; syncAreaBar(); }
-    if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]); map.setLayoutProperty('area-line-big', 'visibility', editing ? 'none' : 'visible'); map.setFilter('area-line', editing ? null : ['!=', ['get', 'b'], 1]); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
+    if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]); map.setLayoutProperty('area-line-big', 'visibility', editing ? 'none' : 'visible'); if (map.getLayer('kurashi')) map.setLayoutProperty('kurashi', 'visibility', editing ? 'none' : 'visible'); map.setFilter('area-line', editing ? null : ['!=', ['get', 'b'], 1]); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
     $('addBox').style.display = editing ? 'block' : 'none';
     if (!editing) revStop();
     if (typeof renderSlopeLines === 'function') { if (editing) slopeMarkersToPoints(); else renderSlopeLines(); }
@@ -3111,7 +3161,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14m'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14n'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
