@@ -515,7 +515,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14w</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-14x</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2532,7 +2532,7 @@
     } catch (e) {}
     map.addLayer({id: 'kurashi', type: 'symbol', source: 'kurashi', minzoom: 14.5,
       layout: {'icon-image': ['case', ['==', ['get', 'k'], 'label'], '', ['concat', 'kura-', ['get', 'k']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, ['case', ['==', ['get', 'k'], 'house'], 0.6, 0.65], 17, ['case', ['==', ['get', 'k'], 'house'], 1.25, 1.1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-        'text-field': ['case', ['==', ['get', 'k'], 'label'], ['get', 'l'], ['step', ['zoom'], '', 16, ['get', 'l']]], 'text-size': ['case', ['==', ['get', 'k'], 'label'], 12, 11], 'text-offset': ['case', ['==', ['get', 'k'], 'label'], ['literal', [0, 0]], ['literal', [0, 1.5]]], 'text-anchor': ['case', ['==', ['get', 'k'], 'label'], 'center', 'top'], 'text-allow-overlap': false, 'text-optional': true},
+        'text-field': ['step', ['zoom'], ['case', ['==', ['get', 'k'], 'label'], ['get', 'l'], ''], 16, ['get', 'l']], 'text-size': ['case', ['==', ['get', 'k'], 'label'], 12, 11], 'text-offset': ['case', ['==', ['get', 'k'], 'label'], ['literal', [0, 0]], ['literal', [0, 1.5]]], 'text-anchor': ['case', ['==', ['get', 'k'], 'label'], 'center', 'top'], 'text-allow-overlap': false, 'text-optional': true},
       paint: {'text-color': '#4A3010', 'text-halo-color': '#FFFDF6', 'text-halo-width': 1.5}});
     map.on('click', 'kurashi', e => { const f = e.features && e.features[0]; if (!f) return; const r = allMarkers.find(x => x.type === '遺跡' && x.name === f.properties.n); if (f.properties.k === 'kai') { new maplibregl.Popup({offset: 14, maxWidth: '240px', focusAfterOpen: false}).setLngLat(f.geometry.coordinates).setHTML('<b>貝塚</b><br>ゴミ捨て場ではなく、使い終えた物や亡くなった人を「送る」場所でもありました。動坂や千駄木では、住まなくなった家に人を葬り、その上を貝殻が覆っていました。貝殻のカルシウムが、骨を何千年も守ってきたのです。').addTo(map); return; }
       if (r && !r.marker.getPopup().isOpen()) { r.marker.togglePopup(); r.el.click(); } });
@@ -3190,7 +3190,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14w'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-14x'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
