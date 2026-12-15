@@ -408,7 +408,7 @@
     <ol>
       <li>青いところは、縄文時代に海や入り江だったあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
-      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝や魚がランダムでとれます（場所ごとに1日1回）。神社の近くでは、森の木の実（クルミ・クリ・トチ・どんぐり）がひろえます（神社ごとに1日1回）。とった貝・魚・肉・木の実は、炉の跡がある遺跡で料理でき、残ったからや骨は貝塚へ送れます。家の跡がある遺跡では道具が作れます（こわれません）。網のおもりがあるとクロダイ・マダイ・ハモ・ヒラメも、やじりがあると狩り場で肉や毛皮もとれ、毛皮2こで毛皮の服が作れます。神社の森では植物の繊維もとれます。道具がなくても草（カラムシ・アカソ）の繊維はときどきとれ、黒曜石の刃物か石の斧があると、シナノキの皮の繊維もとれて、とれる回数も増えます。繊維からは縄・網・編布の服が作れます。網があると海辺で一度に2つとれます。土器は縄がないと作れません（縄を転がしてつけた縄目の模様が「縄文」の名前のもと）。土器があると煮る料理ができ、トチの実やどんぐりはアク抜きしてクッキーにできます。土器の型式は、かけらを拾った遺跡の報告書の出土数をもとに決まります。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
+      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝や魚がランダムでとれます（場所ごとに1日1回）。神社の近くでは、森の木の実（クルミ・クリ・トチ・どんぐり）がひろえます（神社ごとに1日1回）。とった貝・魚・肉・木の実は、炉の跡がある遺跡で料理でき、残ったからや骨は貝塚へ送れます。家の跡がある遺跡では道具が作れます（こわれません）。網のおもりがあるとクロダイ・マダイ・ハモ・ヒラメも、やじりがあると狩り場で肉や毛皮もとれ、毛皮2こで毛皮の服が作れます。神社の森では植物の繊維もとれます。道具がなくても草（カラムシ・アカソ）の繊維はときどきとれ、黒曜石の刃物か石の斧があると、シナノキの皮の繊維もとれて、とれる回数も増えます。黒曜石は神津島から海を渡ってきた貴重品なので、めったに出ません。動坂のほかの、家の跡がある遺跡（ほかのムラ）へ持っていくと、そのムラのもの3こと交換できます（ムラごとに1日1回）。繊維からは縄・網・編布の服が作れます。網があると海辺で一度に2つとれます。土器は縄がないと作れません（縄を転がしてつけた縄目の模様が「縄文」の名前のもと）。土器があると煮る料理ができ、トチの実やどんぐりはアク抜きしてクッキーにできます。土器の型式は、かけらを拾った遺跡の報告書の出土数をもとに決まります。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
       <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
     </ol>
@@ -544,7 +544,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15z</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15aa</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1140,7 +1140,7 @@
       w.appendChild(el$('small', null, '家の跡がある遺跡で作れます。' + hint.join('／')));
       box.appendChild(w); }
     { const ts = titles(), w = el$('div', 'titles'); w.appendChild(el$('b', null, '称号'));
-      const have = ts.filter(t => t.name); if (!have.length) w.appendChild(el$('small', null, '魚をとる、貝をひろう、狩る、木の実をひろう、料理する、貝塚へ送る。3つ・10こ・30こで称号が上がります。'));
+      const have = ts.filter(t => t.name); if (!have.length) w.appendChild(el$('small', null, '魚をとる、貝をひろう、狩る、木の実をひろう、料理する、貝塚へ送る、黒曜石を交換する。3つ・10こ・30こで称号が上がります。'));
       for (const t of have) w.appendChild(el$('span', 'ttl', t.name));
       const nx = ts.filter(t => t.next && t.n > 0).map(t => `${t.next[0]}まであと${t.next[1] - t.n}`); if (nx.length) w.appendChild(el$('small', null, nx.join('／')));
       box.appendChild(w); }
@@ -1173,6 +1173,7 @@
     let best = null, bd = 1e9;
     for (const m of allMarkers) if (m.type === '遺跡' && (!genba[m.name] || (megumiPool(m).length && !dugToday(m.name))) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } }
     if (!best && craftable().length) { for (const m of allMarkers) if (canCraftAt(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'craft'); return; } }
+    if (!best && obsLeft().length) { for (const m of allMarkers) if (canTrade(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'trade'); return; } }
     if (!best && rawLeft().length) { for (const m of allMarkers) if (canCook(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'cook'); return; } }
     if (!best && unsent().length) { for (const m of allMarkers) if (isKaizuka(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'send'); return; } }
     if (best) { showDig(best); return; }
@@ -2227,6 +2228,7 @@
     digRec = rec; digMode = mode || 'dig'; b.hidden = !rec;
     if (rec && digMode === 'nut') { b.textContent = '🌰 ' + rec.name + 'の森で木の実や草をとる'; return; }
     if (rec && digMode === 'craft') { b.textContent = '🪨 家の跡で道具を作る（' + craftable().map(k => TOOL_NAME[k]).join('・') + '）'; return; }
+    if (rec && digMode === 'trade') { b.textContent = '🤝 このムラで黒曜石を交換する'; return; }
     if (rec && digMode === 'cook') { b.textContent = '🔥 炉の跡で料理する（' + rawLeft().length + 'こ）'; return; }
     if (rec && digMode === 'shell') { b.textContent = '🐚 縄文の海辺で貝や魚をとる'; return; }
     if (rec && digMode === 'send') { b.textContent = '🐚 集めたものを貝塚に送る（' + unsent().length + 'こ）'; return; }
@@ -2301,7 +2303,7 @@
   const todayStr = () => new Date().toLocaleDateString('sv');
   function dugToday(name) { const t = todayStr(); return megu.some(x => x.n === name && x.d === t); }
   function digMegumi(rec) { const pool = megumiPool(rec); if (!pool.length || dugToday(rec.name)) return null;
-    const last = [...megu].reverse().find(x => x.n === rec.name); let g = pool[Math.floor(Math.random() * pool.length)];
+    const last = [...megu].reverse().find(x => x.n === rec.name); const wt = x => /黒曜石/.test(x) ? 0.2 : 1; let r0 = Math.random() * pool.reduce((a, x) => a + wt(x), 0), g = pool[0]; for (const x of pool) { r0 -= wt(x); if (r0 <= 0) { g = x; break; } } // 黒曜石は神津島から海を渡って届いた貴重品なので、めったに出ない
     if (last && pool.length > 1 && g === last.g) g = pool[(pool.indexOf(g) + 1) % pool.length];
     megu.push({n: rec.name, g, d: todayStr()}); try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {} return g; }
   // 貝塚に「送る」：集めたものを貝塚へ送ると、その貝塚が育つ（アキの発案 2026-12-15）。貝塚では何ももらえない。送ったものは記録に残る。
@@ -2404,6 +2406,16 @@
     saveTools(); try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
     digFx(); showDig(null); const b = $('readout');
     if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」の家の跡で作った！ ${made.join('。')}。`)); } renderVisited(); titleCheck(); }
+  // 交換（アキと決定 2026-12-15）：黒曜石は遠い島から来た貴重品。ほかのムラ（家の跡がある遺跡）へ持っていくと、そのムラのものと交換できる。ムラごとに1日1回。
+  const obsLeft = () => unsent().filter(x => /黒曜石/.test(x.g) && !/やじり/.test(x.g));
+  const canTrade = r => !!r && r.type === '遺跡' && (r.kura || []).includes('ie') && r.name !== '動坂' && obsLeft().length > 0 && !dugToday('koeki:' + r.name);
+  function tradeAt(rec) { if (!canTrade(rec)) return; const t = todayStr(); obsLeft()[0].used = true;
+    let pool = megumiPool(rec).filter(g => !/黒曜石/.test(g)); if (!pool.length) pool = ['土器のかけら', '石のおもり', 'シカの骨', 'イノシシの牙'];
+    const got = []; for (let i = 0; i < 3; i++) { const g = pool[Math.floor(Math.random() * pool.length)]; got.push(g); megu.push({n: 'koeki:' + rec.name + ':' + i, g, d: t}); }
+    megu.push({n: 'koeki:' + rec.name, g: '（交換）', d: t, trade: true, used: true});
+    try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
+    digFx(); showDig(null); const b = $('readout');
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」のムラで、神津島の黒曜石1こを「${got.join('」「')}」と交換した！ 海を越えてきた石は、どこのムラでも喜ばれた。`)); } renderVisited(); titleCheck(); }
   // 称号（アキの発案 2026-12-15）：集めた数で、見習い→腕利き→名人と上がる
     const TITLE_DEF = [
     ['漁', x => FISH.includes(x.g), ['見習い漁師', '腕利きの漁師', '入江の名漁師']],
@@ -2411,7 +2423,8 @@
     ['狩', x => !x.dish && !x.rest && (/の肉$/.test(x.g) || /^(シカ|イノシシ|タヌキ|クジラ)の(骨|角|牙|毛皮)/.test(x.g) || /やじり/.test(x.g)), ['見習い狩人', '凄腕ハンター', '森の名狩人']],
     ['実', x => NUTS.includes(x.g), ['木の実ひろい', '森の物知り', '森のめぐみの守り手']],
     ['料', x => !!x.dish, ['炉ばたの手伝い', '料理上手', 'ムラの料理人マスター']],
-    ['送', x => !!x.to, ['送り手', '貝塚の守り人', '大貝塚の長']]];
+    ['送', x => !!x.to, ['送り手', '貝塚の守り人', '大貝塚の長']],
+    ['交', x => !!x.trade, ['旅の商い人', '交易の民', '海を越える交易人']]];
   const TITLE_AT = [3, 10, 30];
   function titles() { const out = []; for (const [k, f, names] of TITLE_DEF) { const n = megu.filter(f).length; let lv = -1; TITLE_AT.forEach((t, i) => { if (n >= t) lv = i; }); out.push({k, n, lv, name: lv >= 0 ? names[lv] : null, next: lv < 2 ? [names[lv + 1], TITLE_AT[lv + 1]] : null}); } return out; }
   let titleSnap = null;
@@ -2796,7 +2809,7 @@
     }
   }
   $('nearBtn').addEventListener('click', showNear);
-  $('digBtn').addEventListener('click', () => { if (!digRec) return; if (digMode === 'send') sendToKaizuka(digRec); else if (digMode === 'shell') pickShell(); else if (digMode === 'nut') pickNut(digRec); else if (digMode === 'cook') cookAt(digRec); else if (digMode === 'craft') craftAt(digRec); else unlockGenba(digRec); });
+  $('digBtn').addEventListener('click', () => { if (!digRec) return; if (digMode === 'send') sendToKaizuka(digRec); else if (digMode === 'shell') pickShell(); else if (digMode === 'nut') pickNut(digRec); else if (digMode === 'cook') cookAt(digRec); else if (digMode === 'craft') craftAt(digRec); else if (digMode === 'trade') tradeAt(digRec); else unlockGenba(digRec); });
 
 
   map.on('load', () => applyFixes());
@@ -3486,7 +3499,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15z'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15aa'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
