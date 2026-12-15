@@ -156,6 +156,8 @@
   .toi-c button.on{background:#F3E2BE;border-color:#B8863B;font-weight:700}
   .toi-c button:disabled:not(.on){opacity:.55}
   .toi-a{display:none;margin-top:8px;font-size:13px;line-height:1.6}.toi-a b{color:#5A3A12}.toi-a small{display:block;color:#8A7A60;margin-top:4px}
+  .megumi{margin:6px 0 10px;padding:8px 10px;background:#F4F1E6;border-radius:10px}.megumi b{display:block;font-size:14px;color:#4A3A1A;margin-bottom:4px}.megumi small{color:#7A6A50}
+  .megumi .mg{display:inline-block;margin:3px 4px 3px 0;padding:3px 9px;border-radius:12px;background:#fff;border:1px solid #CDBF99;font-size:12px;color:#3A2A12}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
   .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
@@ -397,7 +399,7 @@
     <ol>
       <li>青いところは、縄文時代に海や入り江だったあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
-      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つもらえます。</li>
+      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡らしいもの（わなの跡ならシカの骨、貝塚なら貝のからなど）がもらえます。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
       <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
     </ol>
@@ -533,7 +535,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15o</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15p</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1122,6 +1124,11 @@
         box.appendChild(w); } }
     { const n = kakeraCount(), k = el$('div', 'kakera'); k.innerHTML = kakeraSvg(n);
       const tx = el$('div'); tx.append(el$('b', null, `土器のかけら ${n % KAKERA_N === 0 && n ? KAKERA_N : n % KAKERA_N}／${KAKERA_N}`), el$('div', null, Math.floor(n / KAKERA_N) ? `完成した土器：${Math.floor(n / KAKERA_N)}こ` : '遺跡の近くまで行くと、1つずつ集まります。')); k.appendChild(tx); box.appendChild(k); }
+    { const got = {}; for (const nm of Object.keys(genba)) { const r = allMarkers.find(m => m.id === '遺跡|' + nm); const g = megumiOf(r); if (g) (got[g] = got[g] || []).push(nm); }
+      const ks = Object.keys(got); const w = el$('div', 'megumi'); w.appendChild(el$('b', null, `集めたもの ${ks.length}種類`));
+      if (!ks.length) w.appendChild(el$('small', null, 'わなの跡ではシカの骨、貝塚では貝のから、と遺跡ごとにちがうものが出ます。'));
+      for (const g of ks) w.appendChild(el$('span', 'mg', g + (got[g].length > 1 ? ` ×${got[g].length}` : '')));
+      box.appendChild(w); }
     const list = allMarkers.filter(m => visited[m.id]).sort((a, b) => visited[b.id].localeCompare(visited[a.id]));
     if (!list.length) { box.appendChild(el$('p', 'empty', 'しるしの吹き出しで「行った！」を押すか、現在地をオンにして近くまで行くと、自動で記録されます。')); return; }
     const d = el$('details'); d.appendChild(el$('summary', null, `制覇したところ：${list.length}か所`));
@@ -2216,7 +2223,8 @@
     const n = kakeraCount(), k = (n - 1) % KAKERA_N + 1, b = $('readout');
     const step = k === KAKERA_N ? ' 土器が1つ完成！' : k === 8 ? ' 土器の胴までできた！' : k === 4 ? ' 土器の底ができた！' : '';
     digFx(); if (digRec === rec) showDig(null);
-    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」で土器のかけらを掘り当てた！（${k}／${KAKERA_N}）` + step + (GENBA[rec.name] ? ' その場の話が開きました。' : ''))); }
+    const mg = megumiOf(rec);
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」で土器のかけら（${k}／${KAKERA_N}）` + (mg ? `と「${mg}」` : '') + 'を掘り当てた！' + step + (GENBA[rec.name] ? ' その場の話が開きました。' : ''))); }
     if (GENBA[rec.name] && !rec.marker.getPopup().isOpen()) rec.marker.togglePopup();
   }
   function nearSite(pos, rec) {
@@ -2236,6 +2244,13 @@
   const GLOSS = [['包蔵地', '土の中に遺跡が眠っている所'], ['集落', 'ムラ（人が住んでいた所）'], ['貝塚', '食べた貝のからなどを捨てた所。使い終えた物や亡くなった人を「送る」場所でもあった'], ['環濠', 'ムラを囲む堀'],
     ['埋甕', '地面に埋めた土器'], ['竪穴住居', '地面を掘り下げて建てた家'], ['方形周溝墓', '四角い溝で囲んだお墓'], ['石鏃', '石のやじり'], ['集石', '焼けた石を集めた料理のあと'],
     ['屋敷', '江戸時代の屋敷のあと'], ['社寺', '神社やお寺のあと'], ['国史跡', '国が大切に守ると決めた遺跡']];
+  // 掘ると出る「めぐみ」：土器のかけらと一緒に、その遺跡らしいものが1つ出る（アキの発案 2026-12-15）
+  // 報告書を読んだ遺跡は、実際に出たもの。ほかは、その遺跡で見つかった跡（わな・貝塚・漁・炉）から選ぶ。
+  const MEGUMI_SITE = {'動坂': '神津島の黒曜石', '千駄木貝塚': 'イノシシの牙の飾り（作りかけ）', '林町': 'みがいた石の斧', '一行院跡': '石のやじり',
+    '駒込神明町貝塚': '木のお椀のかけら', '団子坂上': '黒浜式土器のかけら'};
+  const MEGUMI_KURA = {wana: 'シカの骨（落とし穴のえもの）', kai: 'ハマグリのから', ryo: '網のおもり', kari: '石のやじり', hi: '焼けた石', ie: '炉の灰'};
+  function megumiOf(rec) { if (!rec) return null; if (MEGUMI_SITE[rec.name]) return MEGUMI_SITE[rec.name];
+    for (const k of ['wana', 'kai', 'ryo', 'kari', 'hi', 'ie']) if ((rec.kura || []).includes(k)) return MEGUMI_KURA[k]; return null; }
   // 遺跡の範囲に置く「くらしのしるし」：その遺跡で実際に見つかったもの（縄文の分だけ）から選ぶ（アキの発案 2026-12-14）
   function kurashiOf(s) {
     if (!/縄/.test(s.e || '')) return [];
@@ -3304,7 +3319,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15o'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15p'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
