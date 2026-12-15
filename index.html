@@ -2878,7 +2878,7 @@
 
 
   map.on('load', () => applyFixes());
-  try { if (localStorage.getItem('jomon_dev') === '1') window.__map = map; window.__autoVisit = autoVisit; } catch (e) {}
+  try { if (localStorage.getItem('jomon_dev') === '1') window.__map = map; window.__autoVisit = autoVisit; window.__demAt = demAt; } catch (e) {}
   map.on('load', () => {
     // 文京区の境（国土数値情報「行政区域データ」2020年を加工、約3mの精度に間引き）
     // 縄文の入り江・湿地だったかもしれない低地（国土地理院「地形分類（自然地形）」の谷底平野・氾濫平野、後背低地・湿地、旧河道、旧水部）
