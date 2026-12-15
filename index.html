@@ -149,6 +149,13 @@
   .kpics figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:44px}
   .kpics img{width:44px;height:44px;display:block}
   .kpics figcaption{font-size:12px;color:#5A3A12;font-weight:700;margin-top:1px}
+  .toi{margin:10px 0;padding:10px;border:1px solid #C9B48A;border-radius:10px;background:#FFFBF2}
+  .toi-h{font-weight:700;color:#8A4B1A;font-size:13px}
+  .toi-q{margin:4px 0 8px;font-size:14px;line-height:1.6}
+  .toi-c button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border-radius:8px;border:1px solid #D9C7A0;background:#fff;font-size:13px;color:#3A2A12}
+  .toi-c button.on{background:#F3E2BE;border-color:#B8863B;font-weight:700}
+  .toi-c button:disabled:not(.on){opacity:.55}
+  .toi-a{display:none;margin-top:8px;font-size:13px;line-height:1.6}.toi-a b{color:#5A3A12}.toi-a small{display:block;color:#8A7A60;margin-top:4px}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
   .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
@@ -526,7 +533,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15n</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15o</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2333,6 +2340,31 @@
     { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
     { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
+  // あなたはどう思う？（答えのない問い。2026-12-15。まずは選ぶだけ。みんなの割合は集計の仕組みを入れてから）
+  const TOI = {
+    '動坂': {q: 'やじりの黒曜石は、どれも伊豆の神津島の石。海の向こうの石は、どうやってここまで届いたと思う？',
+      c: ['自分たちで舟をこいで、島まで取りに行った', 'ムラからムラへ、手渡しでつながって届いた', '石を運ぶ専門の人たちが持ってきた'],
+      a: '神津島の黒曜石は、3万年以上前から海を渡って本州に運ばれていました。舟で島へ渡った人がいて、そこからムラどうしの受け渡しで内陸まで広がったという見方が多くあります。誰が、どんな舟で運んだのかは、まだ分かっていません。'},
+    '千駄木貝塚': {q: '使われなくなった家のくぼみに2人を葬り、その上を貝殻で覆っていました。なぜ家の跡に葬ったと思う？',
+      c: ['暮らした家で、眠ってほしかった', 'くぼみがあって、葬りやすかった', '貝と一緒に、あの世へ「送る」ため'],
+      a: '使わなくなった家のくぼみに人を葬る「廃屋墓」は、関東の縄文時代中期に見られます。貝塚は、食べた貝のからだけでなく、使い終えた物や亡くなった人を「送る」場所でもあったという考え方があります。なぜ家の跡を選んだのかは、はっきりとは分かっていません。'},
+    '林町': {q: 'すぐ近くで、家の外で火を焚いた穴（炉穴）が16も見つかっています。なぜ家の外で火を使ったと思う？',
+      c: ['煙で肉や魚をいぶして、長持ちさせた', '季節ごとに移り住む、仮の宿だった', 'みんなで集まって、料理を分け合った'],
+      a: '炉穴は縄文時代早期の関東の台地で多く見つかり、肉や魚をいぶした跡という見方がよく知られています。早期は家の跡が少なく、季節ごとに場所を移りながら暮らしていたと考えられています。ここで何を焼いたのかは、まだ分かっていません。'}
+  };
+  { let ans = {}; try { ans = JSON.parse(localStorage.getItem('jomon_toi_v1') || '{}'); } catch (e) {}
+    for (const [nm, t] of Object.entries(TOI)) {
+      const r = allMarkers.find(m => m.id === '遺跡|' + nm); if (!r) continue;
+      const w = el$('div', 'toi'); w.appendChild(el$('div', 'toi-h', 'あなたはどう思う？')); w.appendChild(el$('p', 'toi-q', t.q));
+      const list = el$('div', 'toi-c'), res = el$('div', 'toi-a');
+      const show = i => { list.querySelectorAll('button').forEach((b, j) => { b.disabled = true; b.classList.toggle('on', j === i); });
+        res.innerHTML = ''; res.appendChild(el$('b', null, '研究者の見方')); res.appendChild(el$('p', null, t.a));
+        res.appendChild(el$('small', null, 'みんなの答えの割合は、集計の仕組みができたら見られるようになります。')); res.style.display = 'block'; };
+      t.c.forEach((c, i) => { const b = el$('button', null, c); b.addEventListener('click', ev => { ev.stopPropagation(); ans[nm] = i; try { localStorage.setItem('jomon_toi_v1', JSON.stringify(ans)); } catch (e) {} show(i); }); list.appendChild(b); });
+      w.appendChild(list); w.appendChild(res);
+      r.box.insertBefore(w, r.addBtn || null);
+      if (nm in ans) show(ans[nm]);
+    } }
 
   // 谷と、その谷へ下る坂。坂は位置を一つずつ確かめられないので、しるしは置かず谷の中で紹介する
   for (const g of VALLEYS) {
@@ -3272,7 +3304,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15n'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15o'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
