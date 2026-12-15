@@ -526,7 +526,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15m</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15n</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1521,7 +1521,8 @@
   const VIEW_KEY = 'jomon_view_v1';
   try { const v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); if (v && v.c) map.jumpTo({center: v.c, zoom: v.z, pitch: v.p, bearing: v.b}); } catch (e) {}
   // 送られたリンク（?p=種類|名前）で開いたら、その場所へ飛んで吹き出しを開く
-  try { const pid = new URLSearchParams(location.search).get('p'); if (pid) map.once('load', () => setTimeout(() => { const r = allMarkers.find(m => m.id === pid); if (r) { map.jumpTo({center: r.ll, zoom: 16.5, pitch: 50}); if (!r.marker.getPopup().isOpen()) r.marker.togglePopup(); } }, 800)); } catch (e) {}
+  let SHARED_P = null; try { SHARED_P = new URLSearchParams(location.search).get('p'); } catch (e) {}
+  try { const pid = SHARED_P; if (pid) map.once('load', () => setTimeout(() => { const r = allMarkers.find(m => m.id === pid); if (r) { map.jumpTo({center: r.ll, zoom: 16.5, pitch: 50}); if (!r.marker.getPopup().isOpen()) r.marker.togglePopup(); } }, 1500)); } catch (e) {}
   map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem(VIEW_KEY, JSON.stringify({c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2), p: Math.round(map.getPitch()), b: Math.round(map.getBearing())})); } catch (e) {} });
 
   // 遺跡（旧石器・縄文・弥生）
@@ -2621,7 +2622,7 @@
     applyAreas();
   });
   // 立ち上げたら現在地から始める（許可されなかったときは、いつもの文京区の眺めのまま）
-  map.on('load', () => { try { if (navigator.geolocation) geo.trigger(); } catch (e) {} });
+  map.on('load', () => { try { if (navigator.geolocation && !SHARED_P) geo.trigger(); } catch (e) {} });
   setTimeout(() => { renderVisited(); refreshPhotos(); }, 0); map.on('load', renderVisited);
 
   // コース：吹き出しの「コースに入れる」で集め、番号つきで結び、Googleマップの徒歩ルートで開く
@@ -3271,7 +3272,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15m'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15n'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
