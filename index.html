@@ -544,7 +544,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15aa</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ab</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1172,8 +1172,8 @@
     // 遺跡は自動にせず、近くに来たら「土器を掘る」ボタンを出して自分で押す
     let best = null, bd = 1e9;
     for (const m of allMarkers) if (m.type === '遺跡' && (!genba[m.name] || (megumiPool(m).length && !dugToday(m.name))) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } }
-    if (!best && craftable().length) { for (const m of allMarkers) if (canCraftAt(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'craft'); return; } }
     if (!best && obsLeft().length) { for (const m of allMarkers) if (canTrade(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'trade'); return; } }
+    if (!best && craftable().length) { for (const m of allMarkers) if (canCraftAt(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'craft'); return; } }
     if (!best && rawLeft().length) { for (const m of allMarkers) if (canCook(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'cook'); return; } }
     if (!best && unsent().length) { for (const m of allMarkers) if (isKaizuka(m) && !m.el.classList.contains('hidden') && nearSite(pos, m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; best = m; } } if (best) { showDig(best, 'send'); return; } }
     if (best) { showDig(best); return; }
@@ -3499,7 +3499,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15aa'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ab'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
