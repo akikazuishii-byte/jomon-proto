@@ -149,6 +149,12 @@
   .kpics figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:44px}
   .kpics img{width:44px;height:44px;display:block}
   .kpics figcaption{font-size:12px;color:#5A3A12;font-weight:700;margin-top:1px}
+  .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
+  .vbig b{font-size:14px;color:#5A3A12}
+  .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
+  .vleft small{display:block;font-size:12px;color:#7A6A50;margin:4px 0}
+  .vgo{font-size:12px;margin:2px 4px 2px 0;padding:4px 8px;border-radius:12px;border:1px solid #D9A62E;background:#fff;color:#5A3A12}
+  .add.share{border-color:#7A9A6A;color:#3E5A2E}
   .mk.big{width:46px;height:46px;border:4px solid #D9A62E;box-shadow:0 0 0 5px rgba(217,166,46,.35),0 3px 10px rgba(0,0,0,.35)}
   .mk.big svg{width:26px;height:26px}
   .keycard{background:#FBF1D6;border:1px solid #E2C27A;border-radius:10px;padding:8px 10px;margin:6px 0 8px}
@@ -474,6 +480,7 @@
         <li>時代の気温・植物・海のようすは、『東京の自然史』『縄文の生活誌』『知られざる縄文ライフ』の読書メモから。年代や数字は研究によって違います。</li>
         <li>縄文へ行ったときの水色の網は、国土地理院「地形分類（自然地形）」の谷底平野・氾濫平野、後背低地・湿地、旧河道などです。いまより谷底が深かった縄文時代には、入り江や湿地だった可能性がある低地として重ねています。</li>
         <li>しるしの位置や遺跡の範囲は、丁目の代表点や地図を見比べて描いた目安です。</li>
+        <li>範囲をまだ描いていない文京区の縄文の遺跡は、しるしを中心にした小さな仮の円（半径50〜90m）で表しています。</li>
         <li>遺跡の範囲の中の竪穴住居・けものの足あとの絵と、吹き出しの炉・貝の山・丸木舟・弓矢の絵は、その遺跡で見つかったもの（東京都遺跡地図情報・発掘調査報告書）から選んだ絵です。家の絵の位置は範囲の中の目安で、実際に見つかった場所ではありません。家の数も、範囲の広さに合わせた絵で、見つかった軒数ではありません。</li>
         <li>動坂・千駄木貝塚・駒込神明町貝塚・林町・一行院跡の説明は、各遺跡の発掘調査報告書によります（動坂貝塚調査会『文京区 動坂遺跡』1978、文京区教育委員会『文京区千駄木貝塚他発掘調査報告書』1989・『林町遺跡 第4地点』2024、文京区遺跡調査会『一行院跡ほか』2003）。動坂5号住居の人骨を報告書の一部は「女児」としていますが、性別に触れない章もあるため「子ども」としました。千駄木貝塚の人骨は、歴史館の展示では「20歳代後半の男性」とされていますが、報告書（1989）では1体は青年期で性別不明、もう1体は成人〜壮年の男性の可能性が大きいとされ、どちらを指すか確かめられていないため年齢・性別は書いていません。林町のお墓の穴は、石器の出方から報告書が「土坑墓の可能性」としたものです。</li>
         <li>動坂の「15人ほど」は、同じころに建っていた家を3軒ほどとする報告書の見方（安孫子昭二）に、1軒5〜6人（譽田亜紀子『知られざる縄文ライフ』p.38）をかけた数です。竪穴住居が10〜30年ほどもつことも同書p.40〜41によります。</li>
@@ -519,7 +526,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15l</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15m</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -881,7 +888,18 @@
   };
   const AREA_KEY = 'jomon_area_v1';
   let areaFix = {}; try { areaFix = JSON.parse(localStorage.getItem(AREA_KEY) || '{}'); } catch (e) {}
-  const areaOf = n => (n in areaFix) ? areaFix[n] : (AREAS[n] || null);
+  // 範囲がまだない文京区の縄文の遺跡には、しるしを中心に小さな仮の円を置く（アキ 2026-12-15。描き直せば置き換わる）
+  const PROV = {};
+  function provAreas() {
+    if (typeof BUNKYO_RING === 'undefined') return;
+    const inRing = (p, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0])) c = !c; } return c; };
+    for (const r of allMarkers) {
+      if (r.type !== '遺跡' || r.name in PROV || (r.name in areaFix) || AREAS[r.name] || !r.kura) continue;
+      if (!r.jo || !inRing(r.ll, BUNKYO_RING)) continue;
+      PROV[r.name] = [r.ll[0], r.ll[1], /\bbig\b/.test(r.cls) ? 90 : (r.kura.includes('ie') ? 65 : 50)];
+    }
+  }
+  const areaOf = n => (n in areaFix) ? areaFix[n] : (AREAS[n] || PROV[n] || null);
   const AREA_COL = {縄: '#B5532F', 弥: '#3C6E4F', 旧: '#56636B'};
   function circlePoly(c, r) { return ellipsePoly(c, r, r, 0); }
   // だ円：rx＝横の半分の長さ(m)、ry＝縦の半分の長さ(m)、deg＝向き（度。0で横長が東西）
@@ -947,6 +965,7 @@
   }
   function renderAreas() {
     const src = map.getSource && map.getSource('areas'); if (!src) return;
+    provAreas();
     const fs = [];
     for (const r of allMarkers) {
       if (r.type !== '遺跡') continue; const a = areaOf(r.name); if (!a) continue;
@@ -1084,6 +1103,16 @@
     for (const t of VIS_TYPES) { const n = cnt(t); if (!n) continue;
       const c = el$('div', 'vcell'); c.append(el$('b', null, `${got(t)}`), el$('span', null, `／${n}`), el$('small', null, t)); sum.appendChild(c); }
     box.appendChild(sum);
+    // 目玉の遺跡の進み具合（50人シミュレーションで「2回目に開く理由」が弱かったため、2026-12-15）
+    { const bigs = allMarkers.filter(m => m.type === '遺跡' && /\bbig\b/.test(m.cls) && m.jo);
+      if (bigs.length) { const done = bigs.filter(m => visited[m.id]).length, w = el$('div', 'vbig');
+        w.appendChild(el$('b', null, `目玉の遺跡 ${done}／${bigs.length}`));
+        const bar = el$('div', 'vbar'); const f = el$('i'); f.style.width = Math.round(done / bigs.length * 100) + '%'; bar.appendChild(f); w.appendChild(bar);
+        const left = bigs.filter(m => !visited[m.id]);
+        if (left.length) { const ul = el$('div', 'vleft'); ul.appendChild(el$('small', null, 'まだ行っていない目玉：'));
+          for (const m of left) { const a = el$('button', 'vgo', m.name.replace(/（.*?）/g, '')); a.addEventListener('click', () => { map.flyTo({center: m.ll, zoom: 16.5, pitch: 55}); if (!m.marker.getPopup().isOpen()) m.marker.togglePopup(); }); ul.appendChild(a); }
+          w.appendChild(ul); }
+        box.appendChild(w); } }
     { const n = kakeraCount(), k = el$('div', 'kakera'); k.innerHTML = kakeraSvg(n);
       const tx = el$('div'); tx.append(el$('b', null, `土器のかけら ${n % KAKERA_N === 0 && n ? KAKERA_N : n % KAKERA_N}／${KAKERA_N}`), el$('div', null, Math.floor(n / KAKERA_N) ? `完成した土器：${Math.floor(n / KAKERA_N)}こ` : '遺跡の近くまで行くと、1つずつ集まります。')); k.appendChild(tx); box.appendChild(k); }
     const list = allMarkers.filter(m => visited[m.id]).sort((a, b) => visited[b.id].localeCompare(visited[a.id]));
@@ -1119,8 +1148,19 @@
     rec.id = type + '|' + name;
     rec.dest = box.dataset.dest || null;
     rec.addBtn = el$('button', 'add', 'コースに入れる');
+    // この場所を人に送る（URLに場所としるしの名前を入れる。開くとその吹き出しが開く。2026-12-15）
+    if (/遺跡|神社|坂|スポット/.test(type)) {
+      rec.shareBtn = el$('button', 'add share', 'この場所を送る');
+      rec.shareBtn.addEventListener('click', async ev => { ev.stopPropagation();
+        const url = location.origin + location.pathname + '?p=' + encodeURIComponent(type + '|' + name);
+        const text = name + '（縄文の海 3D地図）';
+        try { if (navigator.share) { await navigator.share({title: text, text, url}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(url); rec.shareBtn.textContent = 'リンクをコピーしました'; setTimeout(() => { rec.shareBtn.textContent = 'この場所を送る'; }, 2000); } catch (e) { prompt('このリンクを送ってください', url); }
+      });
+    }
     rec.addBtn.addEventListener('click', ev => { ev.stopPropagation(); toggleCourse(rec); });
     box.insertBefore(rec.addBtn, rec.walk || null);
+    if (rec.shareBtn) box.insertBefore(rec.shareBtn, rec.walk || null);
     if (VIS_TYPES.includes(type)) {
       rec.visBtn = el$('button', 'add vis', '行った！（制覇）');
       rec.visBtn.addEventListener('click', ev => { ev.stopPropagation(); setVisited(rec, !visited[rec.id]); });
@@ -1480,6 +1520,8 @@
   // 前回見ていた場所で開く
   const VIEW_KEY = 'jomon_view_v1';
   try { const v = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); if (v && v.c) map.jumpTo({center: v.c, zoom: v.z, pitch: v.p, bearing: v.b}); } catch (e) {}
+  // 送られたリンク（?p=種類|名前）で開いたら、その場所へ飛んで吹き出しを開く
+  try { const pid = new URLSearchParams(location.search).get('p'); if (pid) map.once('load', () => setTimeout(() => { const r = allMarkers.find(m => m.id === pid); if (r) { map.jumpTo({center: r.ll, zoom: 16.5, pitch: 50}); if (!r.marker.getPopup().isOpen()) r.marker.togglePopup(); } }, 800)); } catch (e) {}
   map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem(VIEW_KEY, JSON.stringify({c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2), p: Math.round(map.getPitch()), b: Math.round(map.getBearing())})); } catch (e) {} });
 
   // 遺跡（旧石器・縄文・弥生）
@@ -2286,7 +2328,7 @@
     box.appendChild(el$('div', 'src', '出典：' + s.s + (s.c ? '。位置は丁目の代表点（目安）' : '')));
     const key = s.key || s.big || !!s.dest || (typeof s.s === 'string' && s.s.includes(RK));
     const trapIcon = trapOnly(s) && !/貝塚/.test(s.k || ''); // 貝塚もある遺跡群は、狩り場だけとは言えないので除く
-    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'}); srec.kura = kurashiOf(s); if (srec.kura.includes('ie') || srec.kura.includes('wana')) srec.el.classList.add('mura');
+    const srec = addMarker({cls: ECLS[main] + (s.big ? ' big' : '') + (key ? ' key' : '') + (trapIcon ? ' wana' : ''), icon: trapIcon ? 'wana' : ECLS[main], dots: eras.filter(e => e !== main).map(e => ECLS[e]), ll, box, keys: eras, name: s.n, type: '遺跡'}); srec.kura = kurashiOf(s); srec.jo = /縄/.test(s.e || ''); if (srec.kura.includes('ie') || srec.kura.includes('wana')) srec.el.classList.add('mura');
     { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
     { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
@@ -3229,7 +3271,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15l'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15m'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
