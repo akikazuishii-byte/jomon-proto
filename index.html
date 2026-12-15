@@ -169,7 +169,7 @@
   .tools .ttl{display:inline-block;margin:3px 4px 3px 0;padding:4px 10px;border-radius:12px;background:#8A4B1A;color:#fff;font-size:12px;font-weight:700}
   .obs-c button{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:1px solid #8A4B1A;background:#fff;color:#5A3A12;font-size:13px;text-align:left}
   .mlog{margin:6px 0;font-size:12px;color:#4A3A1A}.mlog summary{font-weight:700;font-size:13px}.mlog .ml{padding:2px 0;border-bottom:1px dotted #E0D4BC}
-  .mura svg{width:100%;height:auto;display:block;margin:0 0 8px}
+  .mymura svg{width:100%;height:auto;display:block;margin:0 0 8px}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
   .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
@@ -551,7 +551,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ae</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15af</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1143,7 +1143,7 @@
     return `<svg viewBox="0 0 380 190" role="img" aria-label="自分のムラ"><rect x="0" y="0" width="380" height="190" rx="10" fill="#EDE3CC"/><path d="M0 140 Q190 130 380 140 L380 190 L0 190 Z" fill="#D9CBA6"/>${g}<text x="14" y="24" font-size="15" font-weight="700" fill="#4A3010">${name}</text><text x="14" y="44" font-size="12" fill="#6A5030">家${m.houses}軒・${m.people}人ほど・土器${m.pots}こ・貝塚に送った${m.sent}こ</text><text x="14" y="180" font-size="11" fill="#6A5030">料理をするほど人が増え、家が建ちます</text></svg>`; }
   function renderVisited() {
     const box = $('visited'); if (!box) return; box.innerHTML = '';
-    { const w = el$('div', 'mura'); w.innerHTML = muraSvg(); box.appendChild(w); }
+    { const w = el$('div', 'mymura'); w.innerHTML = muraSvg(); box.appendChild(w); }
     const cnt = t => allMarkers.filter(m => m.type === t).length, got = t => allMarkers.filter(m => m.type === t && visited[m.id]).length;
     const sum = el$('div', 'vsum');
     for (const t of VIS_TYPES) { const n = cnt(t); if (!n) continue;
@@ -3553,7 +3553,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ae'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15af'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
