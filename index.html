@@ -556,7 +556,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15am</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15an</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1021,7 +1021,7 @@
         if (r.kura.includes('wana')) { const nw = Math.max(2, Math.min(4, Math.round(rx * ry / 4000))); for (let i = 0; i < nw; i++) kf.push({type: 'Feature', properties: {k: 'wana', l: '', n: r.name}, geometry: {type: 'Point', coordinates: at(nw === 1 ? 0 : 0.35 + (i % 2) * 0.2, i / nw * 2 * Math.PI + 0.7)}}); }
         // 貝塚は地図にも出す（アキ 2026-12-15）。送るほど大きくなる
         if (r.kura.includes('kai')) { const n = typeof sentTo === 'function' ? sentTo(r.name) : 0, st = typeof kzStage === 'function' ? kzStage(n) : 0;
-          kf.push({type: 'Feature', properties: {k: 'kai', l: n ? `貝塚（送った ${n}こ）` : '貝塚', n: r.name, s: 0.8 + st * 0.3}, geometry: {type: 'Point', coordinates: at(0.62, -0.5, 40)}}); }
+          kf.push({type: 'Feature', properties: {k: 'kai', l: n ? `貝塚（送った ${n}こ）` : '貝塚', n: r.name, s: 0.8 + st * 0.3}, geometry: {type: 'Point', coordinates: at(1.05, -0.5, 60)}}); } // 家の絵と重ならないよう、範囲のふちの外側に（アキの画面録画で重なっていた、2026-12-15）
         // 炉・貝の山・舟・弓矢は地図に置かず、吹き出しに並べる（置き場所に意味がなく、小さくて分かりにくいため）
       }
       ks.setData({type: 'FeatureCollection', features: kf});
@@ -1237,6 +1237,8 @@
     if (unsent().length) nearest(isKaizuka, '🐚', '送る');
     if (craftable().length || obsLeft().length) nearest(canCraftAt, '🪨', '作る');
     out.sort((a, b) => a.d - b.d); bar.textContent = '';
+    // 同じ場所は1つにまとめる（「掘る 1210m」「送る 1210m」が並んで分かりにくかった）
+    const merged = []; for (const o of out) { const same = merged.find(x => x.m === o.m); if (same) { same.ic += o.ic; same.t += '・' + o.t; } else merged.push({...o}); } out.length = 0; out.push(...merged);
     for (const o of out.slice(0, 3)) { const c = el$('button', 'nb', `${o.ic} ${o.t} ${o.d < 40 ? 'すぐここ' : Math.round(o.d / 10) * 10 + 'm'}`);
       c.addEventListener('click', ev => { ev.stopPropagation(); map.flyTo({center: o.m.ll, zoom: Math.max(map.getZoom(), 16)}); if (!o.m.marker.getPopup().isOpen()) o.m.marker.togglePopup(); }); bar.appendChild(c); }
     bar.hidden = !out.length || !$('panel').classList.contains('min') || !!document.querySelector('.maplibregl-popup'); }
@@ -3584,7 +3586,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15am'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15an'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
