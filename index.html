@@ -408,7 +408,7 @@
     <ol>
       <li>青いところは、縄文時代に海や入り江だったあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
-      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝や魚がランダムでとれます（場所ごとに1日1回）。神社の近くでは、森の木の実（クルミ・クリ・トチ・どんぐり）がひろえます（神社ごとに1日1回）。とった貝・魚・肉・木の実は、炉の跡がある遺跡で料理でき、残ったからや骨は貝塚へ送れます。家の跡がある遺跡では道具が作れます（こわれません）。網のおもりがあるとクロダイ・マダイ・ハモ・ヒラメも、やじりがあると狩り場で肉もとれます。神社の森では植物の繊維（カラムシ・アカソ・シナノキの皮）もとれ、縄・網・編布の服が作れます。網があると海辺で一度に2つとれます。土器は縄がないと作れません（縄を転がしてつけた縄目の模様が「縄文」の名前のもと）。土器があると煮る料理ができ、トチの実やどんぐりはアク抜きしてクッキーにできます。土器の型式は、かけらを拾った遺跡の報告書の出土数をもとに決まります。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
+      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝や魚がランダムでとれます（場所ごとに1日1回）。神社の近くでは、森の木の実（クルミ・クリ・トチ・どんぐり）がひろえます（神社ごとに1日1回）。とった貝・魚・肉・木の実は、炉の跡がある遺跡で料理でき、残ったからや骨は貝塚へ送れます。家の跡がある遺跡では道具が作れます（こわれません）。網のおもりがあるとクロダイ・マダイ・ハモ・ヒラメも、やじりがあると狩り場で肉や毛皮もとれ、毛皮2こで毛皮の服が作れます。神社の森では植物の繊維（カラムシ・アカソ・シナノキの皮）もとれ、縄・網・編布の服が作れます。網があると海辺で一度に2つとれます。土器は縄がないと作れません（縄を転がしてつけた縄目の模様が「縄文」の名前のもと）。土器があると煮る料理ができ、トチの実やどんぐりはアク抜きしてクッキーにできます。土器の型式は、かけらを拾った遺跡の報告書の出土数をもとに決まります。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
       <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
     </ol>
@@ -544,7 +544,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15x</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15y</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1134,9 +1134,9 @@
     { const n = kakeraCount(), k = el$('div', 'kakera'); k.innerHTML = kakeraSvg(n);
       const tx = el$('div'); tx.append(el$('b', null, `土器のかけら ${n % KAKERA_N === 0 && n ? KAKERA_N : n % KAKERA_N}／${KAKERA_N}`), el$('div', null, Math.floor(n / KAKERA_N) ? `かけらでできる土器：${Math.floor(n / KAKERA_N)}こ（家の跡で作れます）` : '遺跡の近くまで行くと、1つずつ集まります。')); k.appendChild(tx); box.appendChild(k); }
     { const w = el$('div', 'tools'); w.appendChild(el$('b', null, '道具'));
-      const have = []; if (tools.nawa) have.push('縄'); if (tools.omori) have.push('網のおもり'); if (tools.ami) have.push('網'); if (tools.yajiri) have.push('やじり'); if (tools.angin) have.push('編布の服'); for (const p of pots()) have.push('土器「' + p.t + '」');
+      const have = []; if (tools.nawa) have.push('縄'); if (tools.omori) have.push('網のおもり'); if (tools.ami) have.push('網'); if (tools.yajiri) have.push('やじり'); if (tools.angin) have.push('編布の服'); if (tools.kegawa) have.push('毛皮の服'); for (const p of pots()) have.push('土器「' + p.t + '」');
       for (const h of have) w.appendChild(el$('span', 'ttl', h));
-      const hint = []; if (!tools.nawa) hint.push('縄：植物の繊維1こ（神社の森でとれる）'); if (!tools.ami) hint.push('網：縄＋網のおもり＋繊維1こ'); if (!tools.angin) hint.push('編布の服：繊維3こ'); if (!tools.omori) hint.push('網のおもり：土器のかけら（遺跡で出るもの）1こ'); if (!tools.yajiri) hint.push('やじり：黒曜石か石のやじり1こ'); hint.push(`土器：縄＋かけら${KAKERA_N}こ（あと${KAKERA_N * (pots().length + 1) - kakeraCount()}こ）`);
+      const hint = []; if (!tools.nawa) hint.push('縄：植物の繊維1こ（神社の森でとれる）'); if (!tools.ami) hint.push('網：縄＋網のおもり＋繊維1こ'); if (!tools.angin) hint.push('編布の服：繊維3こ'); if (!tools.kegawa) hint.push('毛皮の服：毛皮2こ（やじりがあると狩り場でとれる）'); if (!tools.omori) hint.push('網のおもり：土器のかけら（遺跡で出るもの）1こ'); if (!tools.yajiri) hint.push('やじり：黒曜石か石のやじり1こ'); hint.push(`土器：縄＋かけら${KAKERA_N}こ（あと${KAKERA_N * (pots().length + 1) - kakeraCount()}こ）`);
       w.appendChild(el$('small', null, '家の跡がある遺跡で作れます。' + hint.join('／')));
       box.appendChild(w); }
     { const ts = titles(), w = el$('div', 'titles'); w.appendChild(el$('b', null, '称号'));
@@ -2286,15 +2286,15 @@
   // 掘ると出る「めぐみ」：その遺跡で見つかったものに由来するものが、毎回ランダムで1つ出る（アキの発案 2026-12-15）
   // 報告書を読んだ遺跡は実際の出土品から。ほかは、見つかった跡（わな・貝塚・漁・狩り・炉・家）から。1つの遺跡で1日1回。
   const MEGUMI_SITE = {
-    '動坂': ['神津島の黒曜石のやじり', 'クジラの骨', 'セイゴ（スズキの若魚）の骨', '土器のかけらの網のおもり', 'イノシシの骨', 'シカの骨'],
-    '千駄木貝塚': ['イノシシの牙の飾り（作りかけ）', 'マダイの骨', 'ハモの骨', 'ヒラメの骨', 'イノシシの骨', 'タヌキの骨'],
+    '動坂': ['神津島の黒曜石のやじり', 'クジラの骨', 'セイゴ（スズキの若魚）の骨', '土器のかけらの網のおもり', 'イノシシの骨', 'シカの骨', 'シカの毛皮'],
+    '千駄木貝塚': ['イノシシの牙の飾り（作りかけ）', 'マダイの骨', 'ハモの骨', 'ヒラメの骨', 'イノシシの骨', 'タヌキの骨', 'タヌキの毛皮'],
     '林町': ['みがいた石の斧', '石棒のかけら', '炉穴の焼けた土'],
     '一行院跡': ['石のやじり', '炉穴の焼けた土'],
     '駒込神明町貝塚': ['木のお椀のかけら', 'みがいた石の斧'],
     '団子坂上': ['黒浜式土器のかけら', '落とし穴のえもの（シカの骨）', '炉穴の焼けた土']};
-  const MEGUMI_KURA = {wana: ['シカの骨', 'シカの角', 'イノシシの牙', 'イノシシの肉', 'シカの肉'], ryo: ['網のおもり', '魚の骨'],
+  const MEGUMI_KURA = {wana: ['シカの骨', 'シカの角', 'イノシシの牙', 'イノシシの肉', 'シカの肉', 'シカの毛皮', 'イノシシの毛皮'], ryo: ['網のおもり', '魚の骨'],
     kari: ['石のやじり', 'イノシシの骨'], hi: ['焼けた石', '炉の灰'], ie: ['土器のかけら', '石のおもり']};
-  function megumiPool(rec) { const p = megumiPool0(rec); return (typeof tools !== 'undefined' && tools.yajiri) ? p : p.filter(g => !/の肉$/.test(g)); }
+  function megumiPool(rec) { const p = megumiPool0(rec); return (typeof tools !== 'undefined' && tools.yajiri) ? p : p.filter(g => !/の肉$|の毛皮$/.test(g)); }
   function megumiPool0(rec) { if (!rec) return []; if (MEGUMI_SITE[rec.name]) return MEGUMI_SITE[rec.name];
     const out = []; for (const k of ['wana', 'ryo', 'kari', 'hi', 'ie']) if ((rec.kura || []).includes(k)) out.push(...MEGUMI_KURA[k]); return out; }
   const MEGU_KEY = 'jomon_megumi_v1'; let megu = []; try { megu = JSON.parse(localStorage.getItem(MEGU_KEY) || '[]'); } catch (e) {}
@@ -2379,19 +2379,21 @@
     if (!tools.yajiri && matOf(/黒曜石|やじり/)) out.push('yajiri');
     if (!tools.ami && has('omori') && has('nawa') && f >= 1) { out.push('ami'); f -= 1; }
     if (!tools.angin && f >= 3) { out.push('angin'); f -= 3; }
+    if (!tools.kegawa && unsent().filter(x => /の毛皮$/.test(x.g)).length >= 2) out.push('kegawa');
     if (has('nawa') && kakeraCount() >= KAKERA_N * (pots().length + 1)) out.push('doki');
     return out; }
   const craftable = craftPlan;
   const canCraftAt = r => !!r && r.type === '遺跡' && (r.kura || []).includes('ie');
-  const TOOL_NAME = {nawa: '縄', omori: '網のおもり', yajiri: 'やじり', ami: '網', angin: '編布の服', doki: '土器'};
+  const TOOL_NAME = {nawa: '縄', omori: '網のおもり', yajiri: 'やじり', ami: '網', angin: '編布の服', kegawa: '毛皮の服', doki: '土器'};
   function craftAt(rec) { const list = craftable(); if (!list.length) return; const t = todayStr(), made = [];
     for (const k of list) {
       const useFiber = n => { for (const x of fibersLeft().slice(0, n)) x.used = true; };
       if (k === 'nawa') { useFiber(1); tools.nawa = t; made.push('縄（植物の繊維をよって作った。土器に転がすと縄目の模様がつく）'); }
       if (k === 'ami') { useFiber(1); tools.ami = t; made.push('網（縄で編んで、網のおもりをつけた。海辺で一度に2つとれる）'); }
+      if (k === 'kegawa') { for (const x of unsent().filter(x => /の毛皮$/.test(x.g)).slice(0, 2)) x.used = true; tools.kegawa = t; made.push('毛皮の服（冬の寒さをしのぐ）'); }
       if (k === 'angin') { useFiber(3); tools.angin = t; made.push('編布（あんぎん）の服（植物の繊維で編んだ布）'); }
       if (k === 'omori') { matOf(/土器のかけら/).used = true; tools.omori = t; made.push('網のおもり（海辺で、クロダイやマダイもとれるようになった）'); }
-      if (k === 'yajiri') { matOf(/黒曜石|やじり/).used = true; tools.yajiri = t; made.push('やじり（狩り場で、シカやイノシシの肉もとれるようになった）'); }
+      if (k === 'yajiri') { matOf(/黒曜石|やじり/).used = true; tools.yajiri = t; made.push('やじり（狩り場で、シカやイノシシの肉や毛皮もとれるようになった）'); }
       if (k === 'doki') { const i = pots().length, sites = Object.keys(genba).slice(i * KAKERA_N, (i + 1) * KAKERA_N), ty = potType(sites);
         tools.doki = [...pots(), {t: ty, d: t}]; made.push(`土器「${ty}」（縄を転がして縄目の模様をつけた。これが「縄文」の名前のもと。煮る料理ができるようになった）`); } }
     saveTools(); try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
@@ -2401,7 +2403,7 @@
     const TITLE_DEF = [
     ['漁', x => FISH.includes(x.g), ['見習い漁師', '腕利きの漁師', '入江の名漁師']],
     ['貝', x => SHELLS.includes(x.g), ['貝ひろい', '潟の達人', '潟のぬし']],
-    ['狩', x => !x.dish && !x.rest && (/の肉$/.test(x.g) || /^(シカ|イノシシ|タヌキ|クジラ)の(骨|角|牙)/.test(x.g) || /やじり/.test(x.g)), ['見習い狩人', '凄腕ハンター', '森の名狩人']],
+    ['狩', x => !x.dish && !x.rest && (/の肉$/.test(x.g) || /^(シカ|イノシシ|タヌキ|クジラ)の(骨|角|牙|毛皮)/.test(x.g) || /やじり/.test(x.g)), ['見習い狩人', '凄腕ハンター', '森の名狩人']],
     ['実', x => NUTS.includes(x.g), ['木の実ひろい', '森の物知り', '森のめぐみの守り手']],
     ['料', x => !!x.dish, ['炉ばたの手伝い', '料理上手', 'ムラの料理人マスター']],
     ['送', x => !!x.to, ['送り手', '貝塚の守り人', '大貝塚の長']]];
@@ -3479,7 +3481,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15x'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15y'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
