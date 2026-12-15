@@ -170,6 +170,7 @@
   .obs-c button{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:1px solid #8A4B1A;background:#fff;color:#5A3A12;font-size:13px;text-align:left}
   .mlog{margin:6px 0;font-size:12px;color:#4A3A1A}.mlog summary{font-weight:700;font-size:13px}.mlog .ml{padding:2px 0;border-bottom:1px dotted #E0D4BC}
   .mymura svg{width:100%;height:auto;display:block;margin:0 0 8px}
+  .home{margin:8px 0}.home-b{width:100%;padding:9px;border-radius:10px;border:1px solid #8A4B1A;background:#FFF7EA;color:#5A3A12;font-weight:700;font-size:13px}.home-b:disabled{opacity:.5}.home small{display:block;color:#7A6A50;font-size:12px;margin-top:3px}.home-on{font-weight:700;color:#3E5A2E;font-size:13px}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
   .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
@@ -551,7 +552,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15af</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ag</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1124,6 +1125,7 @@
     if (rec.visBtn) { rec.visBtn.textContent = on ? `制覇ずみ（${visited[rec.id]}）・取り消す` : '行った！（制覇）'; rec.visBtn.classList.toggle('in', on); }
     if (rec.photoBox) rec.photoBox.style.display = on ? 'block' : 'none';
   }
+  const HOME_KEY = 'jomon_home_v1'; const homeName = () => { try { return localStorage.getItem(HOME_KEY) || ''; } catch (e) { return ''; } };
   // 自分のムラの絵（アキと決定 2026-12-15）：料理の数で人と家が増え、土器・炉穴・貝塚が今の記録に合わせて変わる
   function muraState() { const mg = (typeof megu !== 'undefined') ? megu : [], tl = (typeof tools !== 'undefined') ? tools : {};
     const dishes = mg.filter(x => x.dish).length, sent = mg.filter(x => x.to).length;
@@ -1139,11 +1141,12 @@
     for (let i = 0; i < fig; i++) { const x = 85 + i * 22 + (i % 2) * 4, y = 150 + (i % 3); g += `<circle cx="${x}" cy="${y - 15}" r="3" fill="#7A4A26"/><path d="M${x - 4} ${y} L${x - 3} ${y - 11} L${x + 3} ${y - 11} L${x + 4} ${y} Z" fill="${cl[i % 2]}"/>`; }
     const st = (typeof kzStage === 'function') ? kzStage(m.sent) : 0, kw = 20 + st * 12, kh = 4 + st * 7;
     g += `<path d="M${330 - kw} 152 Q330 ${152 - kh * 2} ${330 + kw * 0.6} 152 Z" fill="#F2EEE4" stroke="#A89878" stroke-width=".8"/>`;
-    const name = m.houses <= 3 ? 'はじめのムラ' : m.houses <= 5 ? '育ってきたムラ' : 'にぎやかなムラ';
-    return `<svg viewBox="0 0 380 190" role="img" aria-label="自分のムラ"><rect x="0" y="0" width="380" height="190" rx="10" fill="#EDE3CC"/><path d="M0 140 Q190 130 380 140 L380 190 L0 190 Z" fill="#D9CBA6"/>${g}<text x="14" y="24" font-size="15" font-weight="700" fill="#4A3010">${name}</text><text x="14" y="44" font-size="12" fill="#6A5030">家${m.houses}軒・${m.people}人ほど・土器${m.pots}こ・貝塚に送った${m.sent}こ</text><text x="14" y="180" font-size="11" fill="#6A5030">料理をするほど人が増え、家が建ちます</text></svg>`; }
+    const hn = homeName().replace(/（.*?）/g, ''), lv = m.houses <= 3 ? 'はじめのムラ' : m.houses <= 5 ? '育ってきたムラ' : 'にぎやかなムラ', name = hn ? `${hn}のムラ（${lv.replace('のムラ', '')}）` : lv;
+    return `<svg viewBox="0 0 380 190" role="img" aria-label="自分のムラ"><rect x="0" y="0" width="380" height="190" rx="10" fill="#EDE3CC"/><path d="M0 140 Q190 130 380 140 L380 190 L0 190 Z" fill="#D9CBA6"/>${g}<text x="14" y="24" font-size="15" font-weight="700" fill="#4A3010">${name}</text><text x="14" y="44" font-size="12" fill="#6A5030">家${m.houses}軒・${m.people}人ほど・土器${m.pots}こ・貝塚に送った${m.sent}こ</text><text x="14" y="180" font-size="11" fill="#6A5030">${hn ? '料理をするほど人が増え、家が建ちます' : '行ったことのある集落で「自分のムラにする」を選べます'}</text></svg>`; }
   function renderVisited() {
     const box = $('visited'); if (!box) return; box.innerHTML = '';
     { const w = el$('div', 'mymura'); w.innerHTML = muraSvg(); box.appendChild(w); }
+    for (const m of allMarkers) if (m.homeFill) m.homeFill();
     const cnt = t => allMarkers.filter(m => m.type === t).length, got = t => allMarkers.filter(m => m.type === t && visited[m.id]).length;
     const sum = el$('div', 'vsum');
     for (const t of VIS_TYPES) { const n = cnt(t); if (!n) continue;
@@ -2587,6 +2590,15 @@
     { const pp = srec.marker.getPopup(); if (pp && pp.on) pp.on('open', () => { fillTerrain(srec); fillGenba(srec); }); }
     { const g = box.querySelector('.genba'); if (g && g._db) g._db.addEventListener('click', ev => { ev.stopPropagation(); unlockGenba(srec); }); }
   }
+  // 自分のムラを選ぶ（アキと決定 2026-12-15）：行ったことのある、家の跡がある遺跡から選ぶ。引っ越しもできる
+  for (const r of allMarkers) if (r.type === '遺跡' && (r.kura || []).includes('ie')) {
+    const w = el$('div', 'home'); r.box.insertBefore(w, r.addBtn || null); r.homeBox = w;
+    const fill = () => { w.innerHTML = ''; const cur = homeName();
+      if (cur === r.name) { w.appendChild(el$('div', 'home-on', '🏠 ここがあなたのムラです')); return; }
+      const b = el$('button', 'home-b', cur ? `ここへ引っ越す（今は${cur}）` : 'ここを自分のムラにする');
+      b.disabled = !visited[r.id]; b.addEventListener('click', ev => { ev.stopPropagation(); try { localStorage.setItem(HOME_KEY, r.name); } catch (e) {} for (const m of allMarkers) if (m.homeFill) m.homeFill(); renderVisited(); });
+      w.appendChild(b); if (!visited[r.id]) w.appendChild(el$('small', null, '一度ここに来ると選べます')); };
+    r.homeFill = fill; fill(); }
   for (const r of allMarkers) if (isKaizuka(r)) { const w = el$('div', 'kz'); r.box.insertBefore(w, r.addBtn || null); fillKaizuka(r); }
   // あなたはどう思う？（答えのない問い。2026-12-15。まずは選ぶだけ。みんなの割合は集計の仕組みを入れてから）
   const TOI = {
@@ -3553,7 +3565,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15af'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ag'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
