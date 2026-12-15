@@ -552,7 +552,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ag</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ah</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2383,7 +2383,8 @@
   async function shoreCheck(pos) {
     if (Date.now() - shoreBusy < 20000) return; shoreBusy = Date.now();
     try { const h = await demAt(pos[0], pos[1]); const cell = 'umi:' + pos[0].toFixed(3) + ',' + pos[1].toFixed(3);
-      shoreAt = (h != null && h < 8 && !dugToday(cell)) ? {name: cell, ll: pos, type: '海辺'} : null;
+      const low = (h != null && h < 8) || (h != null && h < 15 && await irieAt(pos[0], pos[1]));
+      shoreAt = (low && !dugToday(cell)) ? {name: cell, ll: pos, type: '海辺'} : null;
       if (shoreAt) pickShell(); } catch (e) {}
   }
   function pickShell() { const r = shoreAt; if (!r || dugToday(r.name)) return; const fp = (typeof tools !== 'undefined' && tools.omori) ? FISH : FISH_EASY, fish = Math.random() < (fp === FISH ? 0.55 : 0.4), g = fish ? fp[Math.floor(Math.random() * fp.length)] : SHELLS[Math.floor(Math.random() * SHELLS.length)];
@@ -3565,7 +3566,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ag'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ah'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -4098,6 +4099,11 @@
     map.getSource('irie').setData({type: 'FeatureCollection', features: [].concat(...irieTiles.values())});
   }
   map.on('moveend', () => { if (jomonMode) { clearTimeout(irieTm); irieTm = setTimeout(irieLoad, 400); } });
+  // その場所が地図の「入り江・低地」（地形分類）の中か。海辺でとれるかの判定に使う（標高だけだと根津・不忍池が9m前後で外れてしまったため、2026-12-15）
+  async function irieAt(lng, lat) { const z = 14, n = 2 ** z, x = Math.floor((lng + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n), k = x + '/' + y;
+    if (!irieTiles.has(k) || !irieTiles.get(k).length) { try { const j = await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_landformclassification1/${z}/${x}/${y}.geojson`).then(r => r.ok ? r.json() : null); irieTiles.set(k, j && j.features ? j.features.filter(f => IRIE_CODES.has(String(f.properties && f.properties.code))) : []); } catch (e) { return false; } }
+    const inRing = (ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; };
+    for (const f of irieTiles.get(k) || []) { const g = f.geometry; if (!g) continue; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; for (const pg of polys) if (inRing(pg[0])) return true; } return false; }
   let tideId = 0, tideBusy = 0;
   function tideTo(a, b, dur) {
     const id = ++tideId, t0 = performance.now(); tideBusy = t0 + dur + 100; setSea(a);
