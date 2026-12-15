@@ -402,7 +402,7 @@
     <ol>
       <li>青いところは、縄文時代に海や入り江だったあたりです。</li>
       <li>しるし（神社・遺跡・坂）を押すと、説明が出ます。</li>
-      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝がひろえます（場所ごとに1日1回）。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
+      <li>遺跡の近くに着くと「土器を掘る」ボタンが出ます。押すと土器のかけらが1つと、その遺跡で見つかったものにちなんだものがランダムで1つもらえます（わなの跡ならシカの骨や角など）。かけらは1か所1つ、ちなんだものは1日1回、何度でも掘れます。縄文の海辺だった低い所（今の標高8mより下）では、貝や魚がランダムでとれます（場所ごとに1日1回）。集めたものは、貝塚の近くで「送る」と、その貝塚が育ちます。貝塚では何ももらえません。</li>
       <li>現在地は、近くの遺跡を知らせるのに使います。記録はこのスマホの中だけ。コースの道順を調べるときだけ、経路検索サービスに位置を送ります。</li>
       <li>右上の矢印のボタンで、地図が自分の向いている方へ回ります。</li>
     </ol>
@@ -538,7 +538,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15s</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15t</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -2203,7 +2203,7 @@
   function showDig(rec, mode) {
     const b = $('digBtn'); if (!b) return;
     digRec = rec; digMode = mode || 'dig'; b.hidden = !rec;
-    if (rec && digMode === 'shell') { b.textContent = '🐚 縄文の海辺で貝をひろう'; return; }
+    if (rec && digMode === 'shell') { b.textContent = '🐚 縄文の海辺で貝や魚をとる'; return; }
     if (rec && digMode === 'send') { b.textContent = '🐚 集めたものを貝塚に送る（' + unsent().length + 'こ）'; return; }
     if (rec) b.textContent = (genba[rec.name] ? '⛏ もう一度掘る（' : '⛏ ここで土器を掘る（') + rec.name.replace(/（.*?）/, '') + '）';
   }
@@ -2298,6 +2298,7 @@
     w.appendChild(el$('small', null, n ? '遺跡で掘ったものを、ここまで持ってきて送ると、もっと大きくなります。' : '遺跡で掘ったものを、この貝塚の近くまで持ってきて「送る」と、貝塚が育ちます。縄文の人は、使い終えた物や食べたあとのものを、貝塚へ送りました。')); }
   // 縄文の海辺（今の標高8mより低い所＝縄文の海が寄せていたあたり）に行くと、貝がひろえる（アキの発案 2026-12-15）。場所ごとに1日1回。
   const SHELLS = ['ハマグリ', 'マガキ', 'ヤマトシジミ', 'ハイガイ', 'アカニシ']; // 区内の貝塚（動坂・千駄木）で見つかった貝
+  const FISH = ['セイゴ（スズキの若魚）', 'クロダイ', 'マダイ', 'アジ', 'マイワシ', 'ウナギ', 'ハモ', 'ヒラメ']; // 同じく、骨が見つかった魚
   let shoreBusy = 0, shoreAt = null;
   async function shoreCheck(pos) {
     if (Date.now() - shoreBusy < 20000) return; shoreBusy = Date.now();
@@ -2305,10 +2306,10 @@
       shoreAt = (h != null && h < 8 && !dugToday(cell)) ? {name: cell, ll: pos, type: '海辺'} : null;
       if (!digRec || digMode === 'shell') showDig(shoreAt, 'shell'); } catch (e) {}
   }
-  function pickShell() { const r = shoreAt; if (!r || dugToday(r.name)) return; const g = SHELLS[Math.floor(Math.random() * SHELLS.length)] + 'のから';
+  function pickShell() { const r = shoreAt; if (!r || dugToday(r.name)) return; const fish = Math.random() < 0.45, g = fish ? FISH[Math.floor(Math.random() * FISH.length)] : SHELLS[Math.floor(Math.random() * SHELLS.length)] + 'のから';
     megu.push({n: r.name, g, d: todayStr()}); try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
     digFx(); showDig(null); shoreAt = null; const b = $('readout');
-    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `縄文の海辺で「${g}」をひろった！ 貝塚へ送ると、貝塚が育ちます。`)); } renderVisited(); }
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `縄文の海辺で「${g}」を${fish ? 'とった' : 'ひろった'}！ 貝塚へ送ると、貝塚が育ちます。`)); } renderVisited(); }
   // 遺跡の範囲に置く「くらしのしるし」：その遺跡で実際に見つかったもの（縄文の分だけ）から選ぶ（アキの発案 2026-12-14）
   function kurashiOf(s) {
     if (!/縄/.test(s.e || '')) return [];
@@ -3378,7 +3379,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15s'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15t'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
