@@ -2415,7 +2415,7 @@
     megu.push({n: 'koeki:' + rec.name, g: '（交換）', d: t, trade: true, used: true});
     try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
     digFx(); showDig(null); const b = $('readout');
-    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」のムラで、神津島の黒曜石1こを「${got.join('」「')}」と交換した！ 海を越えてきた石は、どこのムラでも喜ばれた。`)); } renderVisited(); titleCheck(); }
+    if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」のムラで、神津島の黒曜石1こを「${got.join('」「')}」と交換した！ 伊豆の神津島から、海を越えて届いた石です。`)); } renderVisited(); titleCheck(); }
   // 称号（アキの発案 2026-12-15）：集めた数で、見習い→腕利き→名人と上がる
     const TITLE_DEF = [
     ['漁', x => FISH.includes(x.g), ['見習い漁師', '腕利きの漁師', '入江の名漁師']],
