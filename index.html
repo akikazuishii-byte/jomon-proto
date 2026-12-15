@@ -171,7 +171,7 @@
   .mlog{margin:6px 0;font-size:12px;color:#4A3A1A}.mlog summary{font-weight:700;font-size:13px}.mlog .ml{padding:2px 0;border-bottom:1px dotted #E0D4BC}
   .mymura svg{width:100%;height:auto;display:block;margin:0 0 8px}
   .home{margin:8px 0}.home-b{width:100%;padding:9px;border-radius:10px;border:1px solid #8A4B1A;background:#FFF7EA;color:#5A3A12;font-weight:700;font-size:13px}.home-b:disabled{opacity:.5}.home small{display:block;color:#7A6A50;font-size:12px;margin-top:3px}.home-on{font-weight:700;color:#3E5A2E;font-size:13px}
-  .play{margin:8px 0 10px;padding:8px;border-radius:12px;background:#F6EFE0}.play .kz{margin:6px 0;background:#fff}.play .home{margin:6px 0}
+  .play{margin:8px 0 10px;padding:8px;border-radius:12px;background:#F6EFE0}.play .kz{margin:6px 0;background:#fff;padding:6px 8px}.play .kz-f svg{max-width:130px;margin:0 auto}.play .kz small{display:none}.play .home{margin:6px 0}
   .play-row{display:flex;gap:6px;flex-wrap:wrap}.play-row > *{flex:1 1 30%;margin:0!important;font-size:12px!important;padding:8px 4px!important;text-align:center}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
@@ -556,7 +556,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15aj</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ak</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1225,10 +1225,10 @@
   }
   // 近くでとれる・できること（地図には足さず、画面の下に小さく。2026-12-15）
   // 現在地がまだオフのときは、画面の下に一言（2026-12-15）
-  function nearPrompt() { const bar = $('nearBar'); if (!bar || here || !$('panel').classList.contains('min')) { if (bar && !here) bar.hidden = true; return; }
+  function nearPrompt() { const bar = $('nearBar'); if (!bar || here || !$('panel').classList.contains('min') || document.querySelector('.maplibregl-popup')) { if (bar && !here) bar.hidden = true; return; }
     if (bar.dataset.p === '1' && !bar.hidden) return; bar.textContent = ''; bar.dataset.p = '1';
     const c = el$('button', 'nb', '📍 現在地をオンにすると、歩いて集め始められます'); c.addEventListener('click', ev => { ev.stopPropagation(); try { geo.trigger(); } catch (e) {} bar.hidden = true; }); bar.appendChild(c); bar.hidden = false; }
-  map.on('load', () => setTimeout(() => { try { nearPrompt(); } catch (e) {} }, 4000)); map.on('moveend', () => { try { nearPrompt(); } catch (e) {} });
+  map.on('load', () => setTimeout(() => { try { nearPrompt(); } catch (e) {} }, 4000)); new MutationObserver(() => { const nb = $('nearBar'); if (nb && document.querySelector('.maplibregl-popup')) nb.hidden = true; else if (nb && !here) { try { nearPrompt(); } catch (e) {} } }).observe($('map'), {childList: true, subtree: false}); map.on('moveend', () => { try { nearPrompt(); } catch (e) {} });
   function nearBar(pos) { const bar = $('nearBar'); if (!bar) return; bar.dataset.p = ''; const vis = m => !m.el.classList.contains('hidden'); const out = [];
     const nearest = (f, ic, t) => { let b = null, bd = 1e9; for (const m of allMarkers) if (f(m) && vis(m)) { const d = distM(pos, m.ll); if (d < bd) { bd = d; b = m; } } if (b && bd < 2000) out.push({ic, t, m: b, d: bd}); };
     nearest(m => m.type === '神社' && !dugToday('mori:' + m.name), '🌰', '木の実');
@@ -1239,7 +1239,7 @@
     out.sort((a, b) => a.d - b.d); bar.textContent = '';
     for (const o of out.slice(0, 3)) { const c = el$('button', 'nb', `${o.ic} ${o.t} ${o.d < 40 ? 'すぐここ' : Math.round(o.d / 10) * 10 + 'm'}`);
       c.addEventListener('click', ev => { ev.stopPropagation(); map.flyTo({center: o.m.ll, zoom: Math.max(map.getZoom(), 16)}); if (!o.m.marker.getPopup().isOpen()) o.m.marker.togglePopup(); }); bar.appendChild(c); }
-    bar.hidden = !out.length || !$('panel').classList.contains('min'); }
+    bar.hidden = !out.length || !$('panel').classList.contains('min') || !!document.querySelector('.maplibregl-popup'); }
   function addMarker({cls, icon, dots, ll, box, keys, name, type}) {
     const el = el$('div', 'mk ' + cls);
     el.innerHTML = iconSvg(icon) + (dots && dots.length ? '<span class="dots">' + dots.map(d => `<i class="${d}"></i>`).join('') + '</span>' : '');
@@ -3584,7 +3584,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15aj'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ak'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
