@@ -169,6 +169,7 @@
   .tools .ttl{display:inline-block;margin:3px 4px 3px 0;padding:4px 10px;border-radius:12px;background:#8A4B1A;color:#fff;font-size:12px;font-weight:700}
   .obs-c button{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:1px solid #8A4B1A;background:#fff;color:#5A3A12;font-size:13px;text-align:left}
   .mlog{margin:6px 0;font-size:12px;color:#4A3A1A}.mlog summary{font-weight:700;font-size:13px}.mlog .ml{padding:2px 0;border-bottom:1px dotted #E0D4BC}
+  .mura svg{width:100%;height:auto;display:block;margin:0 0 8px}
   .vbig{margin:8px 0;padding:8px 10px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px}
   .vbig b{font-size:14px;color:#5A3A12}
   .vbar{height:8px;background:#EADFC8;border-radius:4px;margin:6px 0;overflow:hidden}.vbar i{display:block;height:100%;background:#D9A62E}
@@ -550,7 +551,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ad</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-15ae</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -1013,6 +1014,9 @@
         }
         // 「ムラの跡」の札は出さない（家の絵で分かるため、2026-12-14）
         if (r.kura.includes('wana')) { const nw = Math.max(2, Math.min(4, Math.round(rx * ry / 4000))); for (let i = 0; i < nw; i++) kf.push({type: 'Feature', properties: {k: 'wana', l: '', n: r.name}, geometry: {type: 'Point', coordinates: at(nw === 1 ? 0 : 0.35 + (i % 2) * 0.2, i / nw * 2 * Math.PI + 0.7)}}); }
+        // 貝塚は地図にも出す（アキ 2026-12-15）。送るほど大きくなる
+        if (r.kura.includes('kai')) { const n = typeof sentTo === 'function' ? sentTo(r.name) : 0, st = typeof kzStage === 'function' ? kzStage(n) : 0;
+          kf.push({type: 'Feature', properties: {k: 'kai', l: n ? `貝塚（送った ${n}こ）` : '貝塚', n: r.name, s: 0.8 + st * 0.3}, geometry: {type: 'Point', coordinates: at(0.62, -0.5, 40)}}); }
         // 炉・貝の山・舟・弓矢は地図に置かず、吹き出しに並べる（置き場所に意味がなく、小さくて分かりにくいため）
       }
       ks.setData({type: 'FeatureCollection', features: kf});
@@ -1120,8 +1124,26 @@
     if (rec.visBtn) { rec.visBtn.textContent = on ? `制覇ずみ（${visited[rec.id]}）・取り消す` : '行った！（制覇）'; rec.visBtn.classList.toggle('in', on); }
     if (rec.photoBox) rec.photoBox.style.display = on ? 'block' : 'none';
   }
+  // 自分のムラの絵（アキと決定 2026-12-15）：料理の数で人と家が増え、土器・炉穴・貝塚が今の記録に合わせて変わる
+  function muraState() { const mg = (typeof megu !== 'undefined') ? megu : [], tl = (typeof tools !== 'undefined') ? tools : {};
+    const dishes = mg.filter(x => x.dish).length, sent = mg.filter(x => x.to).length;
+    const houses = Math.max(3, Math.min(7, 3 + Math.floor(dishes / 5))), people = Math.min(houses * 5, 15 + dishes);
+    return {dishes, sent, houses, people, pots: (tl.doki || []).length, ana: Math.min(4, Math.floor(dishes / 3)), angin: !!tl.angin, kegawa: !!tl.kegawa}; }
+  function muraSvg() { const m = muraState();
+    const H = [[110, 128], [175, 118], [240, 130], [140, 100], [210, 98], [70, 122], [280, 116]];
+    const house = (x, y, smoke) => `<path d="M${x - 22} ${y} L${x} ${y - 34} L${x + 22} ${y} Z" fill="#9A6B3C" stroke="#5A3A12"/><path d="M${x - 5} ${y} L${x - 5} ${y - 9} Q${x} ${y - 13} ${x + 5} ${y - 9} L${x + 5} ${y} Z" fill="#3A2410"/>` + (smoke ? `<path d="M${x} ${y - 36} q-4 -6 0 -12 q4 -6 0 -12" fill="none" stroke="#B8B0A4" stroke-width="2" stroke-linecap="round"/>` : '');
+    const hs = H.slice(0, m.houses).sort((a, b) => a[1] - b[1]); let g = '';
+    hs.forEach(([x, y], i) => { g += house(x, y, i % 2 === 0 || m.dishes > 0); if (i < m.pots) g += `<path d="M${x + 9} ${y} L${x + 8} ${y - 10} L${x + 18} ${y - 10} L${x + 17} ${y} Z" fill="#B5532F" stroke="#6A2A12" stroke-width=".6"/>`; });
+    for (let i = 0; i < m.ana; i++) g += `<ellipse cx="${95 + i * 55}" cy="${146 + (i % 2) * 4}" rx="7" ry="3" fill="#4A3020"/>`;
+    const fig = Math.min(9, Math.round(m.people / 4)), cl = [m.angin ? '#D8C49A' : '#C9A878', m.kegawa ? '#7A5A3A' : '#C9A878'];
+    for (let i = 0; i < fig; i++) { const x = 85 + i * 22 + (i % 2) * 4, y = 150 + (i % 3); g += `<circle cx="${x}" cy="${y - 15}" r="3" fill="#7A4A26"/><path d="M${x - 4} ${y} L${x - 3} ${y - 11} L${x + 3} ${y - 11} L${x + 4} ${y} Z" fill="${cl[i % 2]}"/>`; }
+    const st = (typeof kzStage === 'function') ? kzStage(m.sent) : 0, kw = 20 + st * 12, kh = 4 + st * 7;
+    g += `<path d="M${330 - kw} 152 Q330 ${152 - kh * 2} ${330 + kw * 0.6} 152 Z" fill="#F2EEE4" stroke="#A89878" stroke-width=".8"/>`;
+    const name = m.houses <= 3 ? 'はじめのムラ' : m.houses <= 5 ? '育ってきたムラ' : 'にぎやかなムラ';
+    return `<svg viewBox="0 0 380 190" role="img" aria-label="自分のムラ"><rect x="0" y="0" width="380" height="190" rx="10" fill="#EDE3CC"/><path d="M0 140 Q190 130 380 140 L380 190 L0 190 Z" fill="#D9CBA6"/>${g}<text x="14" y="24" font-size="15" font-weight="700" fill="#4A3010">${name}</text><text x="14" y="44" font-size="12" fill="#6A5030">家${m.houses}軒・${m.people}人ほど・土器${m.pots}こ・貝塚に送った${m.sent}こ</text><text x="14" y="180" font-size="11" fill="#6A5030">料理をするほど人が増え、家が建ちます</text></svg>`; }
   function renderVisited() {
     const box = $('visited'); if (!box) return; box.innerHTML = '';
+    { const w = el$('div', 'mura'); w.innerHTML = muraSvg(); box.appendChild(w); }
     const cnt = t => allMarkers.filter(m => m.type === t).length, got = t => allMarkers.filter(m => m.type === t && visited[m.id]).length;
     const sum = el$('div', 'vsum');
     for (const t of VIS_TYPES) { const n = cnt(t); if (!n) continue;
@@ -2345,7 +2367,7 @@
     try { localStorage.setItem(MEGU_KEY, JSON.stringify(megu)); } catch (e) {}
     const n = sentTo(rec.name), st = kzStage(n), b = $('readout'); digFx(); if (digRec === rec) showDig(null);
     if (b) { b.textContent = ''; b.appendChild(el$('b', null, `「${rec.name}」の貝塚に${list.length}こ送った（あわせて${n}こ）。` + (st > before ? `貝塚が「${KZ_STAGE[st][1]}」になった！` : ''))); }
-    fillKaizuka(rec); renderVisited(); titleCheck(); }
+    fillKaizuka(rec); renderVisited(); titleCheck(); try { renderAreas(); } catch (e) {} }
   function fillKaizuka(rec) { const w = rec.box.querySelector('.kz'); if (!w) return; const n = sentTo(rec.name), st = kzStage(n);
     w.innerHTML = ''; w.appendChild(el$('div', 'kz-h', 'あなたが育てる貝塚')); const fig = el$('div', 'kz-f'); fig.innerHTML = kzSvg(n); w.appendChild(fig);
     w.appendChild(el$('p', null, `${KZ_STAGE[st][1]}（送ったもの ${n}こ）`));
@@ -2869,9 +2891,10 @@
       }
     } catch (e) {}
     try { const cv = kuraCanvas('ie'); map.addImage('kura-house', cv.getContext('2d').getImageData(0, 0, 72, 72), {pixelRatio: 2}); } catch (e) {} // 竪穴住居の絵
+    try { const cv = kuraCanvas('kai'); map.addImage('kura-kai', cv.getContext('2d').getImageData(0, 0, 72, 72), {pixelRatio: 2}); } catch (e) {} // 貝塚の絵
     try { const cv = kuraCanvas('wana'); map.addImage('kura-wana', cv.getContext('2d').getImageData(0, 0, 72, 72), {pixelRatio: 2}); } catch (e) {} // 落とし穴の絵
     map.addLayer({id: 'kurashi', type: 'symbol', source: 'kurashi', minzoom: 14.5,
-      layout: {'icon-image': ['case', ['==', ['get', 'k'], 'label'], '', ['concat', 'kura-', ['get', 'k']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, ['case', ['==', ['get', 'k'], 'wana'], 0.75, 0.6], 17, ['case', ['==', ['get', 'k'], 'wana'], 1.5, 1.25]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      layout: {'icon-image': ['case', ['==', ['get', 'k'], 'label'], '', ['concat', 'kura-', ['get', 'k']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, ['*', ['case', ['==', ['get', 'k'], 'wana'], 0.75, 0.6], ['coalesce', ['get', 's'], 1]], 17, ['*', ['case', ['==', ['get', 'k'], 'wana'], 1.5, 1.25], ['coalesce', ['get', 's'], 1]]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
         'text-field': ['step', ['zoom'], ['case', ['==', ['get', 'k'], 'label'], ['get', 'l'], ''], 16, ['get', 'l']], 'text-size': ['case', ['==', ['get', 'k'], 'label'], 12, 11], 'text-offset': ['case', ['==', ['get', 'k'], 'label'], ['literal', [0, 0]], ['literal', [0, 1.5]]], 'text-anchor': ['case', ['==', ['get', 'k'], 'label'], 'center', 'top'], 'text-allow-overlap': false, 'text-optional': true},
       paint: {'text-color': '#4A3010', 'text-halo-color': '#FFFDF6', 'text-halo-width': 1.5}});
     map.on('click', 'kurashi', e => { const f = e.features && e.features[0]; if (!f) return; const r = allMarkers.find(x => x.type === '遺跡' && x.name === f.properties.n); 
@@ -3530,7 +3553,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ad'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-15ae'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
