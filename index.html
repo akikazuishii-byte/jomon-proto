@@ -143,8 +143,8 @@
   .mk.story{background:var(--key);border-color:var(--gold);width:32px;height:32px}
   .mk.start{background:var(--ink);border-color:var(--gold)}
   /* 竪穴住居の絵が出ている遺跡は、まん中の丸いアイコンを消す（名前の札とタップできる所は残す） */
-  body:not(.editing) #map:not(.z145) .mk.mura{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-  body:not(.editing) #map:not(.z145) .mk.mura > svg, body:not(.editing) #map:not(.z145) .mk.mura .dots{visibility:hidden}
+  body.jomon:not(.editing) #map:not(.z145) .mk.mura{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  body.jomon:not(.editing) #map:not(.z145) .mk.mura > svg, body.jomon:not(.editing) #map:not(.z145) .mk.mura .dots{visibility:hidden}
   .kpics{display:flex;gap:6px;margin:6px 0 8px;padding:6px 4px;background:#FBF5E8;border:1px solid #E8D9BE;border-radius:10px;justify-content:space-around}
   .kpics figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:44px}
   .kpics img{width:44px;height:44px;display:block}
@@ -560,7 +560,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16a</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16b</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -997,7 +997,7 @@
     }
     return [pts];
   }
-  function renderAreas() {
+  function renderAreas() { setTimeout(() => { try { areaVis(); } catch (e) {} }, 0);
     const src = map.getSource && map.getSource('areas'); if (!src) return;
     provAreas();
     const fs = [];
@@ -3100,7 +3100,7 @@
     $('editBtn').textContent = editing ? '位置を直すモード（オン）' : '位置を直すモード';
     for (const r of allMarkers) r.marker.setDraggable(editing);
     $('hereBtn').disabled = !(editing && here && picked);
-    document.body.classList.toggle('editing', editing);
+    document.body.classList.toggle('editing', editing); try { areaVis(); } catch (e) {}
     if (!editing) { abRec = null; syncAreaBar(); }
     if (map.getLayer('area-fill')) { map.setPaintProperty('area-fill', 'fill-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-fill', 'fill-opacity', editing ? 0.22 : ['case', ['==', ['get', 'b'], 1], 0.3, 0.16]); map.setLayoutProperty('area-line-big', 'visibility', editing ? 'none' : 'visible'); if (map.getLayer('kurashi')) map.setLayoutProperty('kurashi', 'visibility', editing ? 'none' : 'visible'); map.setFilter('area-line', editing ? null : ['!=', ['get', 'b'], 1]); map.setLayoutProperty('area-line', 'visibility', editing ? 'visible' : 'none'); map.setPaintProperty('area-line', 'line-color', editing ? '#7B2FBF' : ['get', 'c']); map.setPaintProperty('area-line', 'line-width', editing ? 3 : 1.6); }
     $('addBox').style.display = editing ? 'block' : 'none';
@@ -3606,7 +3606,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16a'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16b'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -4114,7 +4114,10 @@
   let jomonMode = false;
   const scaleOp = (e, k) => Array.isArray(e) && e[0] === 'interpolate' ? e.map((v, i) => i >= 4 && i % 2 === 0 && typeof v === 'number' ? +(v * k).toFixed(3) : v) : (typeof e === 'number' ? e * k : e);
   const ORIG = {};
+  // 縄文の暮らしの絵（遺跡の範囲・家・足あと・貝塚）は「縄文へ行く」のあとだけ。行く前は今の地図にする（アキ 2026-12-16）。範囲を直すときは出す
+  function areaVis() { const show = jomonMode || document.body.classList.contains('editing'); try { for (const id of ['area-fill', 'area-line-big', 'kurashi']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none'); } catch (e) {} }
   function modeLayers() {
+    areaVis();
     if (!map.getLayer || !map.getLayer('road')) return;
     for (const id of ['road', 'road-case']) { if (!(id in ORIG)) ORIG[id] = map.getPaintProperty(id, 'line-opacity'); map.setPaintProperty(id, 'line-opacity', jomonMode ? scaleOp(ORIG[id], 0.45) : ORIG[id]); }
     if (jomonMode) { ORIG.pale = map.getPaintProperty('pale', 'raster-opacity'); map.setPaintProperty('pale', 'raster-opacity', scaleOp(ORIG.pale, 0.4)); }
