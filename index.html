@@ -560,7 +560,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16c</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16d</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -630,11 +630,16 @@
   // 赤色立体地図ふうの地形（試作 2026-12-16）：国土地理院の標高（5m・10m）から、斜面の急さを赤の濃さ、尾根を明るく・谷を暗くして描く。
   // 全国Q地図は使わず、同じ考え方を国土地理院のデータでアプリの中で計算している
   const rrimCache = new Map();
+  // 全国Q地図の1m標高（DEM1A）で描く版（比べるための試作。?rrim=q で切り替え、?rrim=gsi で戻す）。地図が主役のサイトで公開するには全国Q地図への申請が必要
+  let RRIM_Q = false; try { const q = new URLSearchParams(location.search).get('rrim'); if (q === 'q') localStorage.setItem('jomon_rrimq', '1'); if (q === 'gsi') localStorage.removeItem('jomon_rrimq'); RRIM_Q = localStorage.getItem('jomon_rrimq') === '1'; } catch (e) {}
+  const QDEM = 'https://mapdata.qchizu.jp/d52001/latest-dem1a/';
   async function rrimTile(z, x, y, signal) {
-    const key = z + '/' + x + '/' + y; if (rrimCache.has(key)) return rrimCache.get(key);
-    const bmp = await fetchPng(z >= 15 ? `${GSI}dem5a_png/15/${x}/${y}.png` : `${GSI}dem_png/${z}/${x}/${y}.png`, signal);
+    const key = (RRIM_Q ? 'q' : '') + z + '/' + x + '/' + y; if (rrimCache.has(key)) return rrimCache.get(key);
+    let bmp, sx = 0, sy = 0, sw = 256;
+    if (RRIM_Q) { bmp = await fetchPng(`${QDEM}${z - 1}/${x >> 1}/${y >> 1}.webp`, signal); sx = (x & 1) * 256; sy = (y & 1) * 256; sw = 256; }
+    else bmp = await fetchPng(z >= 15 ? `${GSI}dem5a_png/15/${x}/${y}.png` : `${GSI}dem_png/${z}/${x}/${y}.png`, signal);
     if (!bmp) return null;
-    const N = 256, cv = makeCanvas(N, N), ctx = cv.getContext('2d'); ctx.drawImage(bmp, 0, 0);
+    const N = 256, cv = makeCanvas(N, N), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.drawImage(bmp, sx, sy, sw, sw, 0, 0, N, N);
     const img = ctx.getImageData(0, 0, N, N), d = img.data, H = new Float32Array(N * N);
     for (let i = 0; i < N * N; i++) { const v = d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2]; H[i] = v === 8388608 ? 0 : v > 8388608 ? (v - 16777216) * 0.01 : v * 0.01; }
     const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / 2 ** z))), px = 40075016.686 * Math.cos(lat) / (N * 2 ** z);
@@ -652,8 +657,9 @@
   maplibregl.addProtocol('rrim', async (params, abort) => {
     const [z, x, y] = params.url.replace('rrim://', '').split('/').map(Number);
     try {
-      if (z <= 15) { const cv = await rrimTile(z, x, y, abort.signal); return {data: cv ? await toBuffer(cv) : await emptyTile()}; }
-      const k = 2 ** (z - 15), px = Math.floor(x / k), py = Math.floor(y / k), src = await rrimTile(15, px, py, abort.signal);
+      const ZT = RRIM_Q ? 17 : 15;
+      if (z <= ZT) { const cv = await rrimTile(z, x, y, abort.signal); return {data: cv ? await toBuffer(cv) : await emptyTile()}; }
+      const k = 2 ** (z - ZT), px = Math.floor(x / k), py = Math.floor(y / k), src = await rrimTile(ZT, px, py, abort.signal);
       if (!src) return {data: await emptyTile()};
       const s = 256 / k, cv = makeCanvas(256, 256), c = cv.getContext('2d'); c.imageSmoothingEnabled = true;
       c.drawImage(src, (x - px * k) * s, (y - py * k) * s, s, s, 0, 0, 256, 256); return {data: await toBuffer(cv)};
@@ -725,7 +731,7 @@
         terrainSrc: demSource(),
         reliefSrc: demSource(),
         shadeSrc: demSource(),
-        rrimSrc: {type: 'raster', tiles: ['rrim://{z}/{x}/{y}'], tileSize: 256, minzoom: 13, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>（標高）'}
+        rrimSrc: {type: 'raster', tiles: ['rrim://{z}/{x}/{y}'], tileSize: 256, minzoom: 13, maxzoom: 18, attribution: RRIM_Q ? '<a href="https://qchizu.jp/" target="_blank">全国Q地図</a>（Q地図タイル（測量法に基づく国土地理院長承認（使用）R8JHs274）・国土地理院 DEM1A）' : '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>（標高）'}
       },
       layers: [
         {id: 'bg', type: 'background', paint: {'background-color': '#eae2cc'}},
@@ -3640,7 +3646,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16c'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16d'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
