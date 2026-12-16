@@ -566,7 +566,7 @@
         </div>
         <textarea id="exportBox" style="display:none;width:100%;height:90px;font-size:11px"></textarea>
         </div>
-        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16f</p>
+        <p class="note" id="diag">方位：まだ使っていません（画面に触れると始まります）　・　版 2026-12-16g</p>
         <div class="row">
           <label for="ex" style="font-size:13px">高さの強調</label>
           <input id="ex" type="range" min="1" max="6" step="0.5" value="3">
@@ -640,7 +640,7 @@
   let RRIM_Q = false; try { localStorage.removeItem('jomon_rrimq'); RRIM_Q = new URLSearchParams(location.search).get('rrim') === 'q'; } catch (e) {} // 2026-12-16 アキの決定：普段は国土地理院。全国Q地図は ?rrim=q を付けて開いたときだけ（見比べ用、記憶しない）
   const QDEM = 'https://mapdata.qchizu.jp/d52001/latest-dem1a/';
   // 色と強さ、造成のぼかし（設定タブで変えられる。アキ 2026-12-16）
-  let RR = {c: 'aka', k: 2, sm: 1}; try { Object.assign(RR, JSON.parse(localStorage.getItem('jomon_rrim_v1') || '{}')); } catch (e) {}
+  let RR = {c: 'tsuchi', k: 2, sm: 1}; try { localStorage.removeItem('jomon_rrim_v1'); Object.assign(RR, JSON.parse(localStorage.getItem('jomon_rrim_v2') || '{}')); } catch (e) {} // はじめは土色（縄文の地図の色になじむ。2026-12-16 アキ「赤いまま」）
   const RR_COL = {aka: [228, 52, 36], tsuchi: [150, 88, 42], sumi: [70, 62, 54]}, RR_K = [0, 0.55, 0.8, 1];
   async function rrimTile(z, x, y, signal) {
     const key = (RRIM_Q ? 'q' : '') + RR.c + RR.k + RR.sm + '/' + z + '/' + x + '/' + y; if (rrimCache.has(key)) return rrimCache.get(key);
@@ -3656,7 +3656,7 @@
   }
   // iPhoneは画面に触ったときでないと方位の許可を求められないので、最初に触ったときに始める
   let orientOn = false, orientAsking = false;
-  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16f'; };
+  const diag = t => { const d = document.getElementById('diag'); if (d) d.textContent = '方位：' + t + '　・　版 2026-12-16g'; };
   // ── 坂の線 ──────────────────────────────────────────────
   // 坂は点ではなく道なので、線で描き、上る向きに山形（›）を並べる。
   // 線は「坂の点」から道路中心線（国土地理院の最適化ベクトルタイル）を上り・下りの両方へたどり、
@@ -4168,7 +4168,7 @@
   function rrUI() { for (const b of document.querySelectorAll('.rrset button')) { const on = (b.dataset.rc && b.dataset.rc === RR.c) || (b.dataset.rk && +b.dataset.rk === RR.k) || (b.dataset.rs && +b.dataset.rs === RR.sm); b.classList.toggle('on', !!on); } }
   for (const b of document.querySelectorAll('.rrset button')) b.addEventListener('click', () => {
     if (b.dataset.rc) RR.c = b.dataset.rc; if (b.dataset.rk) RR.k = +b.dataset.rk; if (b.dataset.rs) RR.sm = +b.dataset.rs;
-    try { localStorage.setItem('jomon_rrim_v1', JSON.stringify(RR)); } catch (e) {} rrUI();
+    try { localStorage.setItem('jomon_rrim_v2', JSON.stringify(RR)); } catch (e) {} rrUI();
     try { const src = map.getSource('rrimSrc'); if (src && src.setTiles) src.setTiles(['rrim://{z}/{x}/{y}?' + RR.c + RR.k + RR.sm]); if (map.getLayer('rrim')) map.setLayoutProperty('rrim', 'visibility', jomonMode && RR.k ? 'visible' : 'none'); } catch (e) {} });
   rrUI();
   function areaVis() { const show = jomonMode || document.body.classList.contains('editing'); try { for (const id of ['area-fill', 'area-line-big', 'kurashi']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none'); if (map.getLayer('rrim')) map.setLayoutProperty('rrim', 'visibility', jomonMode && RR.k ? 'visible' : 'none'); } catch (e) {} }
