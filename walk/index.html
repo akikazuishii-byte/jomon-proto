@@ -180,8 +180,19 @@ const ERA = {旧: '旧石器', 縄: '縄文', 弥: '弥生'};
 const nm = s => { const b = s.n.replace(/（.*?）/, ''); return s.type === '遺跡' && !/(遺跡|貝塚|跡)$/.test(b) ? b + '遺跡' : b; };
 
 // ---- 案内役の絵（想像の絵） ----
-function jj(sex, size) {
-  const f = sex !== 'm';
+function jj(sex, size, era) {
+  const f = sex !== 'm', now = (era || (typeof st !== 'undefined' && st.mode)) === 'now';
+  const face = `<circle cx="53" cy="56" r="2.2" fill="#26231E"/><circle cx="67" cy="56" r="2.2" fill="#26231E"/>
+  <path d="M55 64 Q60 68 65 64" fill="none" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/>`;
+  if (now) return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="案内役（${f ? '女性' : '男性'}・いまの服）">
+  <path d="M34 118 L42 82 Q60 74 78 82 L86 118 Z" fill="#2E4A5F" stroke="#26231E" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M52 78 L60 100 L68 78 Z" fill="#F6F1E6" stroke="#26231E" stroke-width="1.6" stroke-linejoin="round"/>
+  ${f ? '<path d="M54 79 Q60 86 66 79" fill="none" stroke="#26231E" stroke-width="1.4"/>' : '<path d="M58 80 L62 80 L63.5 96 L60 101 L56.5 96 Z" fill="#A3402A" stroke="#26231E" stroke-width="1.2" stroke-linejoin="round"/>'}
+  <path d="M52 78 L46 96 M68 78 L74 96" stroke="#1E3445" stroke-width="2" stroke-linecap="round"/>
+  ${f ? '<path d="M37 54 Q35 72 41 76 L46 58 Z M83 54 Q85 72 79 76 L74 58 Z" fill="#3A3128"/>' : ''}
+  <circle cx="60" cy="54" r="21" fill="#E2B48A" stroke="#26231E" stroke-width="2.2"/>
+  ${f ? '<path d="M38 56 Q36 30 60 30 Q84 30 82 56 Q78 42 66 40 Q58 46 44 46 Q40 50 38 56 Z" fill="#3A3128"/>' : '<path d="M39 50 Q40 32 60 31 Q80 32 81 50 Q76 40 64 40 Q56 44 46 42 Q41 45 39 50 Z" fill="#3A3128"/>'}
+  ${face}</svg>`;
   return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="案内役（${f ? '女性' : '男性'}）">
   <path d="M34 118 L44 80 Q60 72 76 80 L86 118 Z" fill="#CBB48A" stroke="#26231E" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M44 92 L52 86 M52 98 L62 90 M60 104 L72 94 M68 110 L80 100 M40 108 L48 102" stroke="#8A6F48" stroke-width="2" stroke-linecap="round"/>
@@ -190,10 +201,9 @@ function jj(sex, size) {
   <path d="M39 54 Q38 32 60 31 Q82 32 81 54 Q74 42 60 42 Q46 42 39 54 Z" fill="#26231E"/>
   ${f ? '<circle cx="60" cy="25" r="10" fill="#26231E"/><rect x="49" y="19" width="22" height="5" rx="2.5" fill="#A3402A"/><circle cx="38" cy="62" r="4" fill="none" stroke="#A3402A" stroke-width="2.4"/><circle cx="82" cy="62" r="4" fill="none" stroke="#A3402A" stroke-width="2.4"/>'
       : '<circle cx="60" cy="27" r="7" fill="#26231E"/><path d="M40 46 Q60 38 80 46" fill="none" stroke="#A3402A" stroke-width="3" stroke-linecap="round"/>'}
-  <circle cx="53" cy="56" r="2.2" fill="#26231E"/><circle cx="67" cy="56" r="2.2" fill="#26231E"/>
-  <path d="M55 64 Q60 68 65 64" fill="none" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  ${face}</svg>`;
 }
-document.querySelectorAll('.jj').forEach(e => e.innerHTML = jj(e.dataset.sex, 76));
+document.querySelectorAll('.jj').forEach(e => e.innerHTML = jj(e.dataset.sex, 76, 'jomon'));
 
 // ---- アイコン ----
 const ICON = {
@@ -304,6 +314,7 @@ function setMode(m) {
   st.mode = m; save();
   const j = m === 'jomon';
   document.body.classList.toggle('jomon', j);
+  if (typeof meMk !== 'undefined' && meMk) meMk.getElement().innerHTML = jj(st.sex || 'f', 46);
   $('mNow').classList.toggle('on', !j); $('mJomon').classList.toggle('on', j);
   const go = () => {
     map.setPaintProperty('pale', 'raster-opacity', 0);
