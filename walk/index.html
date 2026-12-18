@@ -26,7 +26,15 @@ button{font-family:inherit;color:inherit}
 body:not(.jomon) .legend{opacity:0;pointer-events:none}
 #locBtn{position:fixed;right:12px;z-index:5}
 .card{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;background:var(--card);border-radius:22px;border:1px solid var(--line);padding:10px 20px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 24px rgba(38,35,30,.08);max-width:520px;margin:0 auto}
-.card .handle{width:36px;height:4px;border-radius:2px;background:var(--line2);align-self:center}
+.card .handle{width:36px;height:4px;border-radius:2px;background:var(--line2);align-self:center;position:relative}
+.card .handle::after{content:"";position:absolute;left:-40px;right:-40px;top:-12px;bottom:-10px;cursor:pointer}
+.card.min{gap:4px;padding-bottom:12px}
+.card.min > :not(.handle):not(.main){display:none}
+.card.min .main .ttl{font-size:17px}
+.legend .lh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--sumi2);background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.legend .lh svg{transition:transform .25s}
+.legend.min .lh svg{transform:rotate(-90deg)}
+.legend.min > span{display:none}
 .card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .small{font-size:12px;color:var(--sumi2)}
 .ttl{font-family:var(--mincho);font-weight:700;font-size:23px;line-height:1.35}
@@ -107,7 +115,8 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
   <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 </div>
 
-<div class="legend" aria-hidden="true">
+<div class="legend" id="legend">
+  <button type="button" class="lh" id="legBtn" aria-expanded="true">地図の見方<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#B9CBD2;border:1px solid #9DB4BE"></span>6000年前の海</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#CFDCDA;border:1px solid #B9CBD2"></span>谷に入りこんだ入江と水辺</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:linear-gradient(90deg,#F6F1E6,#9C9182 55%,#E9DDC4)"></span>台地の縁（崖）</span>
@@ -432,7 +441,7 @@ function eraLine(s) {
 function renderCard() {
   const c = $('card');
   if (st.mode !== 'jomon') {
-    c.innerHTML = `<div class="handle"></div><div><p class="small" style="margin:0">いま立っている場所</p><p class="ttl" style="margin:4px 0 0;font-size:21px">6000年前、ここは何だった？</p></div><button type="button" class="btn" id="toJ">6000年前を見る</button>`;
+    c.innerHTML = `<div class="handle"></div><div class="main"><p class="small" style="margin:0">いま立っている場所</p><p class="ttl" style="margin:4px 0 0;font-size:21px">6000年前、ここは何だった？</p></div><button type="button" class="btn" id="toJ">6000年前を見る</button>`;
     $('toJ').onclick = () => setMode('jomon'); placeLoc(); return;
   }
   if (!st.target || st.visited[st.target] && !course()) { const t = autoTarget(); if (t && t !== st.target) { st.target = t; save(); drawMark(byId(t)); } }
@@ -447,12 +456,25 @@ function renderCard() {
   const sub = s.type === '坂' ? '坂' : s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
   c.innerHTML = `<div class="handle"></div>
   <div class="row"><span class="small">${st.visited[s.id] ? '歩いた場所' : '次は'}</span><span class="small">${crTxt}</span></div>
-  <div class="row cardtap" id="cardOpen"><span class="ttl">${esc(nm(s))}</span><span class="dist">${d != null ? mStr(d) : ''}</span></div>
+  <div class="row cardtap main" id="cardOpen"><span class="ttl">${esc(nm(s))}</span><span class="dist">${d != null ? mStr(d) : ''}</span></div>
   <span class="sub">${d != null ? `歩いて約${walkMin(d)}分・` : ''}${esc(sub)}</span>${bars}`;
   $('cardOpen').onclick = () => openDetail(s.id);
   placeLoc();
 }
-function placeLoc() { requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; }); }
+// 畳む・開く（つまみをタップ、または下へ・上へなでる）
+function applyFold() {
+  $('card').classList.toggle('min', !!st.cardMin);
+  $('legend').classList.toggle('min', !!st.legMin);
+  $('legBtn').setAttribute('aria-expanded', st.legMin ? 'false' : 'true');
+  placeLoc();
+}
+$('card').addEventListener('click', e => { if (e.target.classList.contains('handle')) { st.cardMin = !st.cardMin; save(); applyFold(); } });
+{ let y0 = null; const c = $('card');
+  c.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
+  c.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (dy > 30 && !st.cardMin) { st.cardMin = true; save(); applyFold(); } else if (dy < -30 && st.cardMin) { st.cardMin = false; save(); applyFold(); } }, {passive: true}); }
+$('legBtn').onclick = () => { st.legMin = !st.legMin; save(); applyFold(); };
+function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; }); }
 addEventListener('resize', placeLoc);
 
 // ---- 着いた ----
@@ -637,7 +659,7 @@ paintPick();
 $('startBtn').onclick = () => { st.sex = pickSex; save(); close('sStart'); if (here) setHere(here); startGeo(); renderCard(); };
 
 // ---- はじまり ----
-setMode(st.mode || 'now');
+setMode(st.mode || 'now'); applyFold();
 if (!st.sex) open('sStart'); else startGeo();
 if (st.target && marks[st.target]) drawMark(byId(st.target));
 window.__walk = {onOri, setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
