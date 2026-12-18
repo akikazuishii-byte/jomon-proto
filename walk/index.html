@@ -156,7 +156,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261218e"></script>
+<script src="./data.js?v=20261218f"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -261,7 +261,17 @@ function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
   src.setData(s && s.area ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[...s.area, s.area[0]]]}}]} : AREA0);
 }
-map.on('click', () => showArea(null));
+map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); });
+const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
+function selSaka(id) { if (map.getLayer('saka-sel')) map.setFilter('saka-sel', ['==', ['get', 'id'], id || '']); }
+map.on('load', () => {
+  map.addSource('saka', {type: 'geojson', data: SAKA_FC, lineMetrics: true});
+  const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 15.3, a, 17.5, b];
+  map.addLayer({id: 'saka-line', type: 'line', source: 'saka', minzoom: 15.3, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(2, 4), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.18)', 1, 'rgba(46,74,95,0.85)']}});
+  map.addLayer({id: 'saka-sel', type: 'line', source: 'saka', filter: ['==', ['get', 'id'], ''], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(4, 7), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.35)', 1, 'rgba(46,74,95,1)']}});
+  map.addLayer({id: 'saka-hit', type: 'line', source: 'saka', minzoom: 15.3, paint: {'line-width': 22, 'line-opacity': 0}});
+  map.on('click', 'saka-hit', e => { const f = e.features && e.features[0]; if (!f) return; const sp = byId(f.properties.id); if (!sp) return; selSaka(sp.id); showArea(null); passBy(sp, true); });
+});
 map.on('load', () => {
   map.addSource('area', {type: 'geojson', data: AREA0});
   map.addLayer({id: 'area-fill', type: 'fill', source: 'area', paint: {'fill-color': '#2E4A5F', 'fill-opacity': 0.1}});
@@ -304,6 +314,7 @@ const isFeat = s => s.type === '神社' ? s.j === '縄' : s.type === '遺跡' &&
 const SHOW = D.spots.filter(s => s.type === '神社' || s.type === '坂' || /縄/.test(s.e));
 const FEAT = SHOW.filter(isFeat);
 for (const s of SHOW) {
+  if (s.type === '坂' && s.line) continue;
   const el = mkEl(s); marks[s.id] = {el, m: new maplibregl.Marker({element: el, anchor: 'left', offset: [-11, 0]}).setLngLat(s.ll).addTo(map)};
   drawMark(s);
 }
@@ -350,6 +361,7 @@ function setHere(ll, center) {
   if (center) map.easeTo({center: ll, duration: 600});
   checkArrive(); renderCard();
 }
+const distLine = (p, L) => { let m = 1e9; const kx = 91000, ky = 111000; for (let i = 0; i < L.length - 1; i++) { const ax = (L[i][0] - p[0]) * kx, ay = (L[i][1] - p[1]) * ky, bx = (L[i + 1][0] - p[0]) * kx, by = (L[i + 1][1] - p[1]) * ky, dx = bx - ax, dy = by - ay; let t = -(ax * dx + ay * dy) / ((dx * dx + dy * dy) || 1); t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return L.length === 1 ? dist(p, L[0]) : m; };
 const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 let firstFix = true, watchId = null;
 function startGeo() {
@@ -424,7 +436,7 @@ function checkArrive() {
   for (const s of SHOW) {
     if (isFeat(s) || st.passed[s.id] || st.visited[s.id]) continue;
     if (s.type === '神社' || (s.type === '坂' && !s.t)) continue;
-    const d = dist(here, s.ll), r = s.type === '坂' ? 45 : 50;
+    const d = s.line ? distLine(here, s.line) : dist(here, s.ll), r = s.type === '坂' ? 35 : 50;
     if (d <= r && d < bd) { bd = d; best = s; }
   }
   if (best) passBy(best);
@@ -471,8 +483,9 @@ function nextAfter(s) { if (st.target === s.id) { st.target = null; setTarget(au
 
 // ---- 通りすがり ----
 let passTimer = null;
-function passBy(s) {
-  st.passed[s.id] = Date.now(); save();
+function passBy(s, byTap) {
+  if (!byTap) { st.passed[s.id] = Date.now(); save(); }
+  if (s.line) selSaka(s.id);
   const line = s.type === '坂' ? s.t : s.auto ? s.auto.big.replace(/<br>/g, '') : eraLine(s);
   const el = $('pass');
   el.innerHTML = (s.type === '坂' ? ICON.saka(false) : ICON.site(false)) + `<div><b>${esc(nm(s))}${s.type === '坂' && s.y ? '<small style="font-family:Zen Kaku Gothic New,sans-serif;font-size:11px;color:#5E574C;margin-left:6px">' + esc(s.y) + '</small>' : ''}</b><span>${esc(line.length > 70 ? line.slice(0, 68) + '…' : line)}</span></div>`;
@@ -570,7 +583,7 @@ function about() {
   <p>地図の上の「5000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。途中で坂や小さな遺跡の近くを通ると、画面の上に短い話が出ます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
   <p>海の広さは、いまの標高データで海面を約${SEA}m上げた推定です。下町は地盤沈下や盛土で、縄文時代の地面の高さと違います。台地の縁は標高${DAI}mの線を目安にしています。</p>
   <p>案内役の服や髪形は想像の絵です。説明の文は、発掘調査の報告書や区の資料にもとづきます。遺跡の位置は丁目や範囲の代表点の目安です。</p>
-  <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。遺跡：文京区「文京区遺跡一覧」「文京区遺跡分布図」（2026年4月現在。範囲の線）、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
+  <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。坂の線：道路中心線（国土地理院）と標高から引き、位置は地図で確かめたもの。遺跡：文京区「文京区遺跡一覧」「文京区遺跡分布図」（2026年4月現在。範囲の線）、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
   <button type="button" class="btn sec" id="reset" style="margin-top:20px">記録を消して、はじめからにする</button>`;
   bindX();
   $('reset').onclick = () => { if (confirm('歩いた記録と集めたかけらを消します。よろしいですか？')) { localStorage.removeItem(KEY); location.reload(); } };
