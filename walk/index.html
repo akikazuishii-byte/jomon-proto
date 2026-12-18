@@ -267,8 +267,8 @@ function selSaka(id) { if (map.getLayer('saka-sel')) map.setFilter('saka-sel', [
 map.on('load', () => {
   map.addSource('saka', {type: 'geojson', data: SAKA_FC, lineMetrics: true});
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 15.3, a, 17.5, b];
-  map.addLayer({id: 'saka-line', type: 'line', source: 'saka', minzoom: 15.3, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(2, 4), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.18)', 1, 'rgba(46,74,95,0.85)']}});
-  map.addLayer({id: 'saka-sel', type: 'line', source: 'saka', filter: ['==', ['get', 'id'], ''], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(4, 7), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.35)', 1, 'rgba(46,74,95,1)']}});
+  map.addLayer({id: 'saka-line', type: 'line', source: 'saka', minzoom: 15.3, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(3.2, 6), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.3)', 1, 'rgba(46,74,95,0.95)']}});
+  map.addLayer({id: 'saka-sel', type: 'line', source: 'saka', filter: ['==', ['get', 'id'], ''], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(6, 10), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.45)', 1, 'rgba(46,74,95,1)']}});
   map.addLayer({id: 'saka-hit', type: 'line', source: 'saka', minzoom: 15.3, paint: {'line-width': 22, 'line-opacity': 0}});
   map.on('click', 'saka-hit', e => { const f = e.features && e.features[0]; if (!f) return; const sp = byId(f.properties.id); if (!sp) return; selSaka(sp.id); showArea(null); passBy(sp, true); });
 });
