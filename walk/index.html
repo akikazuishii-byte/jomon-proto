@@ -261,6 +261,7 @@ function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
   src.setData(s && s.area ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[...s.area, s.area[0]]]}}]} : AREA0);
 }
+map.on('click', () => showArea(null));
 map.on('load', () => {
   map.addSource('area', {type: 'geojson', data: AREA0});
   map.addLayer({id: 'area-fill', type: 'fill', source: 'area', paint: {'fill-color': '#2E4A5F', 'fill-opacity': 0.1}});
@@ -291,7 +292,7 @@ const marks = {};
 function mkEl(s) {
   const el = document.createElement('div'); el.className = 'mk' + (s.big ? ' big' : '') + (s.type === '坂' ? ' saka' : s.type === '遺跡' && !isFeat(s) ? ' thin' : '');
   el.setAttribute('role', 'button'); el.setAttribute('aria-label', s.n); el.tabIndex = 0;
-  el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); });
+  el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); showArea(s); });
   return el;
 }
 function drawMark(s) {
