@@ -289,7 +289,7 @@ map.on('load', () => {
   const wz = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 13, a, 18, b];
   const big = ['match', cls, ['motorway', 'trunk'], true, false], pri = ['match', cls, ['primary'], true, false], sec = ['match', cls, ['secondary', 'tertiary'], true, false];
   const width = k => ['case', big, wz(2 * k, 22 * k), pri, wz(1.6 * k, 18 * k), sec, wz(1.2 * k, 14 * k), wz(0.6 * k, 9 * k)];
-  const roadF = ['all', ['==', ['geometry-type'], 'LineString'], ['match', cls, ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'street', 'residential'], true, false]];
+  const roadF = ['all', ['match', cls, ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'street', 'residential'], true, false]];
   const L = [
     {id: 'now-green', type: 'fill', 'source-layer': 'landcover', filter: ['match', cls, ['grass', 'wood', 'farmland'], true, false], paint: {'fill-color': '#D8EECC'}},
     {id: 'now-park', type: 'fill', 'source-layer': 'park', paint: {'fill-color': '#CBE8BC'}},
@@ -304,12 +304,12 @@ map.on('load', () => {
   // 文字：町名・駅・公園や大きな施設。地図の印（遺跡・坂）より下に置く
   const nm = ['coalesce', ['get', 'name:ja'], ['get', 'name']], font = ['Noto Sans Regular'], halo = {'text-halo-color': 'rgba(247,246,242,.95)', 'text-halo-width': 1.6};
   const T = [
-    {id: 'now-place', 'source-layer': 'place', filter: ['match', cls, ['suburb', 'quarter', 'neighbourhood'], true, false], minzoom: 13, layout: {'text-field': nm, 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13], 'text-letter-spacing': 0.1}, paint: {'text-color': '#8C877E', ...halo}},
+    {id: 'now-place', src: 'roads', 'source-layer': 'Anno', filter: ['==', ['get', 'vt_code'], 800], minzoom: 14.5, layout: {'text-field': ['get', 'vt_text'], 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13], 'text-letter-spacing': 0.1}, paint: {'text-color': '#8C877E', ...halo}},
     {id: 'now-poi', 'source-layer': 'poi', filter: ['all', ['match', cls, ['park', 'college', 'school', 'place_of_worship', 'attraction', 'hospital'], true, false], ['<=', ['get', 'rank'], 12]], minzoom: 14, layout: {'text-field': nm, 'text-font': font, 'text-size': 11, 'text-max-width': 7}, paint: {'text-color': ['match', cls, 'park', '#4E7F50', '#7A746A'], ...halo}},
-    {id: 'now-sta-dot', type: 'circle', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['==', ['get', 'subclass'], 'station']], minzoom: 12, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 5], 'circle-color': '#FFFFFF', 'circle-stroke-color': '#4A4740', 'circle-stroke-width': 1.6}},
-    {id: 'now-sta', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['==', ['get', 'subclass'], 'station']], minzoom: 12, layout: {'text-field': nm, 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 13], 'text-offset': [0, 1.1], 'text-anchor': 'top'}, paint: {'text-color': '#2E2B26', ...halo}}
+    {id: 'now-sta-dot', type: 'circle', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['match', ['get', 'subclass'], ['station', 'subway', 'halt'], true, false]], minzoom: 12, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 5], 'circle-color': '#FFFFFF', 'circle-stroke-color': '#4A4740', 'circle-stroke-width': 1.6}},
+    {id: 'now-sta', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['match', ['get', 'subclass'], ['station', 'subway', 'halt'], true, false]], minzoom: 12, layout: {'text-field': nm, 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 13], 'text-offset': [0, 1.1], 'text-anchor': 'top'}, paint: {'text-color': '#2E2B26', ...halo}}
   ];
-  for (const t of T) { map.addLayer({type: 'symbol', ...t, source: S, layout: {...(t.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}); NOW_LAYERS.push(t.id); }
+  for (const t of T) { const {src, ...tt} = t; map.addLayer({type: 'symbol', ...tt, source: src || S, layout: {...(t.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}); NOW_LAYERS.push(t.id); }
 });
 map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); });
 const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
