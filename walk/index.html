@@ -150,7 +150,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261218b"></script>
+<script src="./data.js?v=20261218c"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -440,7 +440,7 @@ function openDetail(id) {
   let facts = '';
   if (s.kc) facts = [['いつ', s.kc[1]], ['何があった', s.kc[2]], ['いま見られる', s.kc[3]]].map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else if (s.type === '神社') facts = [['神社のなりたち', s.t], ['縄文とのつながり', s.jt], ['地形', s.story]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
-  else if (s.type === '坂') facts = [['坂の名の由来', s.t], ['坂下に広がる谷', s.v], ['場所', s.a]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  else if (s.type === '坂') facts = [['坂の名の由来', s.t], ['坂のようす', s.g], ['坂下に広がる谷', s.v], ['場所', s.a]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else if (s.auto) facts = [['わかっていること', s.auto.body], ['場所', s.a]].map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else facts = [['どんな遺跡', s.k], ['場所', s.a]].concat(s.t ? [['わかっていること', s.t]] : []).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   let nearSaka = '';
