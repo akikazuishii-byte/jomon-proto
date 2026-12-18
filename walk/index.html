@@ -318,15 +318,16 @@ function onOri(e) {
   const so = (screen.orientation && screen.orientation.angle) || 0;
   heading = (h + so + 360) % 360; drawFan();
 }
-let oriOn = false;
+let oriOn = false, oriTry = 0;
 function startCompass() {
-  if (oriOn) return;
-  const go = () => { oriOn = true; addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); };
+  if (oriOn || oriTry >= 3) return;
+  oriTry++;
+  const go = () => { if (oriOn) return; oriOn = true; addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); };
   const D = window.DeviceOrientationEvent;
-  if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {});
+  if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') go(); else oriTry = 3; }).catch(() => {});
   else if (D) go();
 }
-document.addEventListener('click', startCompass, {once: true, capture: true});
+document.addEventListener('click', startCompass, {capture: true});
 function setHere(ll, center) {
   here = ll;
   if (!fanMk) { const f = document.createElement('div'); f.className = 'fan'; f.innerHTML = FAN; fanMk = new maplibregl.Marker({element: f, anchor: 'center', offset: [0, -2]}).setLngLat(ll).addTo(map); map.on('rotate', drawFan); }
@@ -577,7 +578,7 @@ $('startBtn').onclick = () => { st.sex = pickSex; save(); close('sStart'); if (h
 setMode(st.mode || 'now');
 if (!st.sex) open('sStart'); else startGeo();
 if (st.target && marks[st.target]) drawMark(byId(st.target));
-window.__walk = {setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
+window.__walk = {onOri, setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
 })();
 </script>
 </body>
