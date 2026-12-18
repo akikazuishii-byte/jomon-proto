@@ -259,7 +259,7 @@ const reliefJ = ['interpolate', ['linear'], ['elevation'],
   DAI - 0.5, '#F6F1E6', DAI + 0.5, '#E9DDC4', 60, '#E4D6BA'];
 const map = new maplibregl.Map({
   container: 'map', center: [139.7525, 35.7265], zoom: 15.6, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
-  style: {version: 8,
+  style: {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
       pale: {type: 'raster', tiles: [GSI + 'pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>'},
       dem: {type: 'raster-dem', tiles: ['gsidem://{z}/{x}/{y}'], tileSize: 256, maxzoom: 15, encoding: 'terrarium', attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院 標高タイル</a>'},
@@ -296,11 +296,20 @@ map.on('load', () => {
     {id: 'now-landuse', type: 'fill', 'source-layer': 'landuse', filter: ['match', cls, ['cemetery'], true, false], paint: {'fill-color': '#DDE9D4'}},
     {id: 'now-water', type: 'fill', 'source-layer': 'water', paint: {'fill-color': '#A9D3F0'}},
     {id: 'now-bld', type: 'fill', 'source-layer': 'building', minzoom: 14.5, paint: {'fill-color': '#ECE9E4', 'fill-outline-color': '#DFDBD4'}},
-    {id: 'now-rail', type: 'line', 'source-layer': 'transportation', filter: ['all', ['==', cls, 'rail'], ['!=', ['get', 'brunnel'], 'tunnel']], paint: {'line-color': '#BDBAB4', 'line-width': 2}},
+    {id: 'now-rail', type: 'line', 'source-layer': 'transportation', filter: ['all', ['==', cls, 'rail'], ['!=', ['get', 'brunnel'], 'tunnel']], paint: {'line-color': '#A9A59E', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.6, 17, 3]}},
     {id: 'now-case', type: 'line', 'source-layer': 'transportation', filter: roadF, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['case', big, '#E7B94C', pri, '#E9CF86', '#DCD8D1'], 'line-width': width(1.3)}},
     {id: 'now-road', type: 'line', 'source-layer': 'transportation', filter: roadF, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['case', big, '#FBD46E', pri, '#FDEBA6', '#FFFFFF'], 'line-width': width(1)}}
   ];
   for (const l of L) { map.addLayer({...l, source: S, layout: {...(l.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}, 'road'); NOW_LAYERS.push(l.id); }
+  // 文字：町名・駅・公園や大きな施設。地図の印（遺跡・坂）より下に置く
+  const nm = ['coalesce', ['get', 'name:ja'], ['get', 'name']], font = ['Noto Sans Regular'], halo = {'text-halo-color': 'rgba(247,246,242,.95)', 'text-halo-width': 1.6};
+  const T = [
+    {id: 'now-place', 'source-layer': 'place', filter: ['match', cls, ['suburb', 'quarter', 'neighbourhood'], true, false], minzoom: 13, layout: {'text-field': nm, 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13], 'text-letter-spacing': 0.1}, paint: {'text-color': '#8C877E', ...halo}},
+    {id: 'now-poi', 'source-layer': 'poi', filter: ['all', ['match', cls, ['park', 'college', 'school', 'place_of_worship', 'attraction', 'hospital'], true, false], ['<=', ['get', 'rank'], 12]], minzoom: 14, layout: {'text-field': nm, 'text-font': font, 'text-size': 11, 'text-max-width': 7}, paint: {'text-color': ['match', cls, 'park', '#4E7F50', '#7A746A'], ...halo}},
+    {id: 'now-sta-dot', type: 'circle', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['==', ['get', 'subclass'], 'station']], minzoom: 12, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 5], 'circle-color': '#FFFFFF', 'circle-stroke-color': '#4A4740', 'circle-stroke-width': 1.6}},
+    {id: 'now-sta', 'source-layer': 'poi', filter: ['all', ['==', cls, 'railway'], ['==', ['get', 'subclass'], 'station']], minzoom: 12, layout: {'text-field': nm, 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 13], 'text-offset': [0, 1.1], 'text-anchor': 'top'}, paint: {'text-color': '#2E2B26', ...halo}}
+  ];
+  for (const t of T) { map.addLayer({type: 'symbol', ...t, source: S, layout: {...(t.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}); NOW_LAYERS.push(t.id); }
 });
 map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); });
 const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
