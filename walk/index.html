@@ -221,7 +221,7 @@ const reliefJ = ['interpolate', ['linear'], ['elevation'],
   -10, '#D3DCDD', SEA - 0.45, '#DCE2E1', SEA - 0.44, '#2E4A5F', SEA + 0.15, '#2E4A5F', SEA + 0.16, '#F6F1E6',
   DAI - 0.6, '#F6F1E6', DAI - 0.59, '#8A8070', DAI + 0.3, '#8A8070', DAI + 0.31, '#E9DDC4', 60, '#E4D6BA'];
 const map = new maplibregl.Map({
-  container: 'map', center: [139.7525, 35.7265], zoom: 15, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
+  container: 'map', center: [139.7525, 35.7265], zoom: 15.6, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
   style: {version: 8,
     sources: {
       pale: {type: 'raster', tiles: [GSI + 'pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>'},
@@ -230,12 +230,12 @@ const map = new maplibregl.Map({
     },
     layers: [
       {id: 'bg', type: 'background', paint: {'background-color': '#ECE9E3'}},
-      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-saturation': -1, 'raster-contrast': -0.15, 'raster-brightness-min': 0.08, 'raster-opacity': 1, 'raster-opacity-transition': {duration: 500}}},
+      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-saturation': -1, 'raster-contrast': -0.35, 'raster-brightness-min': 0.3, 'raster-opacity': 0.5, 'raster-opacity-transition': {duration: 500}}},
       {id: 'relief', type: 'color-relief', source: 'dem', paint: {'color-relief-color': reliefJ, 'color-relief-opacity': 0, 'color-relief-opacity-transition': {duration: 700}}},
       {id: 'road', type: 'line', source: 'roads', 'source-layer': 'RdCL', minzoom: 13,
         filter: ['!', ['in', ['get', 'vt_code'], ['literal', [2703, 2704, 2713, 2714, 2723, 2724, 2733, 2734]]]],
         layout: {'line-join': 'round', 'line-cap': 'round'},
-        paint: {'line-color': '#FFFFFF', 'line-opacity': 0, 'line-opacity-transition': {duration: 700}, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.4, 16, 2, 18, 6]}}
+        paint: {'line-color': '#FFFFFF', 'line-opacity': 0, 'line-opacity-transition': {duration: 700}, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.6, 16, 3, 18, 9]}}
     ]}
 });
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
@@ -247,9 +247,9 @@ function setMode(m) {
   document.body.classList.toggle('jomon', j);
   $('mNow').classList.toggle('on', !j); $('mJomon').classList.toggle('on', j);
   const go = () => {
-    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 1);
+    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 0.5);
     map.setPaintProperty('relief', 'color-relief-opacity', j ? 1 : 0);
-    map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 0);
+    map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 1);
     map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#ECE9E3');
   };
   if (map.isStyleLoaded()) go(); else map.once('load', go);
@@ -276,7 +276,7 @@ for (const s of SHOW) {
   const el = mkEl(s); marks[s.id] = {el, m: new maplibregl.Marker({element: el, anchor: 'left', offset: [-11, 0]}).setLngLat(s.ll).addTo(map)};
   drawMark(s);
 }
-const zoomCls = () => document.body.classList.toggle('far', map.getZoom() < 15.2);
+const zoomCls = () => document.body.classList.toggle('far', map.getZoom() < 14.8);
 map.on('zoom', zoomCls); zoomCls();
 
 // ---- 現在地（案内役） ----
