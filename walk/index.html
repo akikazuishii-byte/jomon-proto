@@ -109,6 +109,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 
 <div class="legend" aria-hidden="true">
   <span><span style="width:22px;height:10px;border-radius:2px;background:#B9CBD2;border:1px solid #9DB4BE"></span>6000年前の海</span>
+  <span><span style="width:22px;height:10px;border-radius:2px;background:#CFDCDA;border:1px solid #B9CBD2"></span>谷に入りこんだ入江と水辺</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:linear-gradient(90deg,#F6F1E6,#9C9182 55%,#E9DDC4)"></span>台地の縁（崖）</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#E9DDC4;border:1px solid #D6CDBB"></span>台地（高いところ）</span>
 </div>
@@ -167,7 +168,7 @@ try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const byId = id => D.spots.find(s => s.id === id);
-const SEA = 4, DAI = 15; // 縄文の海の高さ（今の標高で4m）。台地と低地の境の目安（15m）
+const SEA = 4, IRIE = 10, DAI = 15; // 縄文の海の高さ（今の標高で4m）。台地と低地の境の目安（15m）
 const ARR = { // 着いた瞬間の大きな1文（報告書・展示の事実から）
   '動坂': ['この台地に、<br>家の跡が<br>22軒ある。', '同じころに建っていたのは3軒ほど。建て替えながら、何百年も続いたムラだった。'],
   '千駄木貝塚': ['使わなくなった家に、<br>2人が葬られていた。', null],
@@ -234,7 +235,7 @@ async function demAt(lng, lat) {
 }
 // 縄文の色：海（青みのグレー）、海岸線（藍の線）、低地（薄い生成り）、台地の縁（墨の線）、台地（土色）
 const reliefJ = ['interpolate', ['linear'], ['elevation'],
-  -10, '#9DB4BE', SEA - 1.5, '#AFC3CB', SEA, '#B9CBD2', SEA + 0.01, '#F6F1E6',
+  -10, '#9DB4BE', SEA - 1.5, '#AFC3CB', SEA, '#B9CBD2', SEA + 0.01, '#C8D7D8', IRIE, '#CFDCDA', IRIE + 0.6, '#F6F1E6',
   DAI - 0.5, '#F6F1E6', DAI + 0.5, '#E9DDC4', 60, '#E4D6BA'];
 const map = new maplibregl.Map({
   container: 'map', center: [139.7525, 35.7265], zoom: 15.6, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
@@ -603,6 +604,7 @@ function about() {
   <div class="body" style="margin-top:14px">
   <p>地図の上の「6000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。途中で坂や小さな遺跡の近くを通ると、画面の上に短い話が出ます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
   <p>縄文時代は約1万6500年前から1万年以上続きました。海がいちばん広がったのは約6000年前で、その後、約5300年前から海は引きはじめます。文京区の縄文の遺跡は、約5000年前の中期のものが多くあります（田邉由美子「縄文海進と貝塚」Ocean Newsletter 第518号、2022）。</p>
+  <p>谷の色は、いまの標高${IRIE}m以下の谷底を、入江と水辺として塗ったものです。谷底はその後、川が運んだ土や泥炭で埋まり、いまは当時より高くなっています（貝塚爽平『東京の自然史』）。谷沿いの貝塚の並び方から、縄文海進は谷のかなり奥まで及んでいたと考えられています（文京区教育委員会『文京区千駄木貝塚他発掘調査報告書』1989）。藍染川の谷は、谷口がふさがれた汽水の入江だった可能性も報告されています（『動坂遺跡』の貝類の分析）。</p>
   <p>海の広さは、いまの標高データで海面を約${SEA}m上げた推定です。下町は地盤沈下や盛土で、縄文時代の地面の高さと違います。台地の縁は標高${DAI}mの線を目安にしています。</p>
   <p>案内役の服や髪形は想像の絵です。説明の文は、発掘調査の報告書や区の資料にもとづきます。遺跡の位置は丁目や範囲の代表点の目安です。</p>
   <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。坂の線：道路中心線（国土地理院）と標高から引き、位置は地図で確かめたもの。遺跡：文京区「文京区遺跡一覧」「文京区遺跡分布図」（2026年4月現在。範囲の線）、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
