@@ -43,6 +43,13 @@ body:not(.jomon) .legend{opacity:0;pointer-events:none}
 .mk.tgt .lb{font-family:var(--mincho);font-weight:700;font-size:14px;color:var(--sumi)}
 .mk.done svg .d{fill:var(--sumi2)}
 body.far .mk:not(.big):not(.tgt){opacity:0;pointer-events:none}
+body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt){opacity:0;pointer-events:none}
+.mk.thin svg{width:14px;height:14px}.mk.saka svg{width:18px;height:18px}
+#pass{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:8;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 6px 24px rgba(38,35,30,.1);cursor:pointer;transform:translateY(-140%);transition:transform .35s ease}
+#pass.on{transform:none}
+#pass b{display:block;font-family:var(--mincho);font-size:16px}
+#pass span{font-size:13px;line-height:1.6;color:var(--sumi2)}
+@media (prefers-reduced-motion:reduce){#pass{transition:none}}
 .me{pointer-events:none}
 /* 全画面の板 */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--kinari);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
@@ -103,6 +110,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <button type="button" class="round" id="locBtn" aria-label="現在地に戻る"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L16 17 L10 13 L4 17 Z" fill="none" stroke="#26231E" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
 
 <div class="card" id="card"></div>
+<div id="pass" role="status" aria-live="polite"></div>
 <div id="devTag">開発用：地図をタップすると、そこへ歩いたことになります</div>
 
 <!-- はじめに -->
@@ -184,6 +192,7 @@ document.querySelectorAll('.jj').forEach(e => e.innerHTML = jj(e.dataset.sex, 76
 const ICON = {
   site: (t) => `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">${t ? '<circle cx="14" cy="14" r="13" fill="none" stroke="#A3402A" stroke-width="1.2" opacity=".5"/><circle cx="14" cy="14" r="8" fill="#A3402A"/>' : '<circle cx="14" cy="14" r="8" fill="#F6F1E6" stroke="#26231E" stroke-width="1.8"/><circle class="d" cx="14" cy="14" r="2.5" fill="#26231E"/>'}</svg>`,
   shell: (t) => t ? ICON.site(true) : `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 20 Q14 2 23 20 Z" fill="#F6F1E6" stroke="#26231E" stroke-width="1.8" stroke-linejoin="round"/><path class="d" d="M14 20 V9 M10 20 L12 11 M18 20 L16 11" stroke="#26231E" stroke-width="1.3"/></svg>`,
+  saka: (t) => t ? ICON.site(true) : `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 23 H25 L25 9 Z" fill="#F6F1E6" stroke="#5E574C" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
   jinja: (t) => t ? ICON.site(true) : `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 8 H24 M6 12 H22 M8 8 V24 M20 8 V24" fill="none" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/></svg>`
 };
 
@@ -264,7 +273,7 @@ $('mJomon').onclick = () => setMode('jomon');
 // ---- しるし ----
 const marks = {};
 function mkEl(s) {
-  const el = document.createElement('div'); el.className = 'mk' + (s.big ? ' big' : '');
+  const el = document.createElement('div'); el.className = 'mk' + (s.big ? ' big' : '') + (s.type === '坂' ? ' saka' : s.type === '遺跡' && !isFeat(s) ? ' thin' : '');
   el.setAttribute('role', 'button'); el.setAttribute('aria-label', s.n); el.tabIndex = 0;
   el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); });
   return el;
@@ -272,14 +281,16 @@ function mkEl(s) {
 function drawMark(s) {
   const r = marks[s.id], t = st.target === s.id;
   r.el.classList.toggle('tgt', t); r.el.classList.toggle('done', !!st.visited[s.id]);
-  r.el.innerHTML = (s.type === '神社' ? ICON.jinja(t) : s.shell ? ICON.shell(t) : ICON.site(t)) + `<span class="lb">${esc(nm(s))}</span>`;
+  r.el.innerHTML = (s.type === '神社' ? ICON.jinja(t) : s.type === '坂' ? ICON.saka(t) : s.shell ? ICON.shell(t) : ICON.site(t)) + `<span class="lb">${esc(nm(s))}</span>`;
 }
-const SHOW = D.spots.filter(s => s.type === '神社' || /縄/.test(s.e));
+const isFeat = s => s.type === '神社' ? s.j === '縄' : s.type === '遺跡' && /縄/.test(s.e) && !!(s.kc || s.toi || (s.t && s.t.length > 80) || (s.auto && /埋蔵文化財センター/.test(s.auto.src)));
+const SHOW = D.spots.filter(s => s.type === '神社' || s.type === '坂' || /縄/.test(s.e));
+const FEAT = SHOW.filter(isFeat);
 for (const s of SHOW) {
   const el = mkEl(s); marks[s.id] = {el, m: new maplibregl.Marker({element: el, anchor: 'left', offset: [-11, 0]}).setLngLat(s.ll).addTo(map)};
   drawMark(s);
 }
-const zoomCls = () => document.body.classList.toggle('far', map.getZoom() < 14.8);
+const zoomCls = () => { document.body.classList.toggle('far', map.getZoom() < 14.8); document.body.classList.toggle('mid', map.getZoom() < 15.8); };
 map.on('zoom', zoomCls); zoomCls();
 
 // ---- 現在地（案内役） ----
@@ -308,7 +319,7 @@ function autoTarget() {
   if (c) { const id = c.ids.find(i => !st.visited[i]); if (id) return id; }
   const from = here || map.getCenter().toArray();
   let best = null, bd = 1e9;
-  for (const s of SHOW) { if (st.visited[s.id] || s.type !== '遺跡') continue; const d = dist(from, s.ll) * (s.kc || s.toi ? 0.5 : s.big ? 0.6 : 1); if (d < bd) { bd = d; best = s.id; } }
+  for (const s of FEAT) { if (st.visited[s.id] || s.type !== '遺跡') continue; const d = dist(from, s.ll) * (s.kc || s.toi ? 0.5 : s.big ? 0.6 : 1); if (d < bd) { bd = d; best = s.id; } }
   return best;
 }
 function setTarget(id, fly) {
@@ -322,6 +333,7 @@ const walkMin = m => Math.max(1, Math.round(m / 75));
 const mStr = m => m >= 1000 ? (m / 1000).toFixed(1) + 'km' : Math.round(m / 10) * 10 + 'm';
 function eraLine(s) {
   if (s.type === '神社') return '神社';
+  if (s.type === '坂') return '坂' + (s.y ? '（' + s.y + '）' : '');
   if (s.kc) return s.kc[1];
   return [...(s.e || '')].map(e => ERA[e]).join('・') + 'の遺跡';
 }
@@ -340,7 +352,7 @@ function renderCard() {
     bars = `<div class="bars" aria-hidden="true">${cr.ids.map(id => `<i class="${st.visited[id] ? 'd' : id === s.id ? 'n' : ''}"></i>`).join('')}</div>`;
   }
   const d = here ? dist(here, s.ll) : null;
-  const sub = s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
+  const sub = s.type === '坂' ? '坂' : s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
   c.innerHTML = `<div class="handle"></div>
   <div class="row"><span class="small">${st.visited[s.id] ? '歩いた場所' : '次は'}</span><span class="small">${crTxt}</span></div>
   <div class="row cardtap" id="cardOpen"><span class="ttl">${esc(nm(s))}</span><span class="dist">${d != null ? mStr(d) : ''}</span></div>
@@ -355,12 +367,20 @@ addEventListener('resize', placeLoc);
 let arriving = false;
 function checkArrive() {
   if (!here || arriving) return;
-  for (const s of SHOW) {
+  for (const s of FEAT) {
     if (st.visited[s.id]) continue;
-    if (s.type === '神社' && s.j !== '縄') continue;
     const r = s.big ? 110 : 60;
     if (dist(here, s.ll) <= r) { arrive(s); return; }
   }
+  st.passed = st.passed || {};
+  let best = null, bd = 1e9;
+  for (const s of SHOW) {
+    if (isFeat(s) || st.passed[s.id] || st.visited[s.id]) continue;
+    if (s.type === '神社' || (s.type === '坂' && !s.t)) continue;
+    const d = dist(here, s.ll), r = s.type === '坂' ? 45 : 50;
+    if (d <= r && d < bd) { bd = d; best = s; }
+  }
+  if (best) passBy(best);
 }
 async function arrive(s) {
   arriving = true;
@@ -401,14 +421,31 @@ async function arrive(s) {
 }
 function nextAfter(s) { if (st.target === s.id) { st.target = null; setTarget(autoTarget(), false); } else renderCard(); }
 
+// ---- 通りすがり ----
+let passTimer = null;
+function passBy(s) {
+  st.passed[s.id] = Date.now(); save();
+  const line = s.type === '坂' ? s.t : s.auto ? s.auto.big.replace(/<br>/g, '') : eraLine(s);
+  const el = $('pass');
+  el.innerHTML = (s.type === '坂' ? ICON.saka(false) : ICON.site(false)) + `<div><b>${esc(nm(s))}${s.type === '坂' && s.y ? '<small style="font-family:Zen Kaku Gothic New,sans-serif;font-size:11px;color:#5E574C;margin-left:6px">' + esc(s.y) + '</small>' : ''}</b><span>${esc(line.length > 70 ? line.slice(0, 68) + '…' : line)}</span></div>`;
+  el.onclick = () => { el.classList.remove('on'); openDetail(s.id); };
+  el.classList.add('on');
+  try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  clearTimeout(passTimer); passTimer = setTimeout(() => el.classList.remove('on'), 9000);
+}
+
 // ---- くわしく ----
 function openDetail(id) {
   const s = byId(id); if (!s) return;
   let facts = '';
   if (s.kc) facts = [['いつ', s.kc[1]], ['何があった', s.kc[2]], ['いま見られる', s.kc[3]]].map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else if (s.type === '神社') facts = [['神社のなりたち', s.t], ['縄文とのつながり', s.jt], ['地形', s.story]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  else if (s.type === '坂') facts = [['坂の名の由来', s.t], ['坂下に広がる谷', s.v], ['場所', s.a]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else if (s.auto) facts = [['わかっていること', s.auto.body], ['場所', s.a]].map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
   else facts = [['どんな遺跡', s.k], ['場所', s.a]].concat(s.t ? [['わかっていること', s.t]] : []).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  let nearSaka = '';
+  if (s.type === '遺跡' && !s.kc) { let b = null, bd = 400; for (const x of D.spots) { if (x.type !== '坂' || !x.t) continue; const d = dist(s.ll, x.ll); if (d < bd) { bd = d; b = x; } }
+    if (b) nearSaka = `<div class="fact"><div><b>近くの坂（約${Math.round(bd / 10) * 10}m）　${esc(b.n)}</b><p>${esc(b.t)}</p></div></div>`; }
   const found = s.f ? `<div class="fact"><div><b>見つかったもの</b><p>${esc(s.f.split('／').join('、'))}</p></div></div>` : '';
   const more = s.kc && s.t ? `<details class="more"><summary>もっとくわしく読む</summary><p>${esc(s.t)}</p></details>` : '';
   let toi = '';
@@ -423,7 +460,7 @@ function openDetail(id) {
   <p class="small" style="margin:18px 0 0">${esc(s.a || '')}</p>
   <h1 style="font-size:28px;margin-top:6px">${esc(nm(s))}</h1>
   <p class="small" style="margin:6px 0 0">${esc(eraLine(s))}</p>
-  <div style="margin-top:18px">${facts}${found}</div>${more}${toi}
+  <div style="margin-top:18px">${facts}${found}${nearSaka}</div>${more}${toi}
   <p class="src" style="margin-top:22px">出典：${esc(s.auto ? s.auto.src + (s.s && !s.s.startsWith(s.auto.src.split('／')[0]) ? '／' + s.s : '') : s.s)}</p>
   <div style="margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px">
     <button type="button" class="btn" id="detGo">${nx ? '次の場所へ　' + esc(nm(nx)) : st.target === s.id ? '地図に戻る' : 'ここへ行く'}</button>
@@ -481,7 +518,7 @@ function doki() {
 function about() {
   $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">遊び方と出典</h1>${xBtn()}</div>
   <div class="body" style="margin-top:14px">
-  <p>地図の上の「5000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
+  <p>地図の上の「5000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。途中で坂や小さな遺跡の近くを通ると、画面の上に短い話が出ます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
   <p>海の広さは、いまの標高データで海面を約${SEA}m上げた推定です。下町は地盤沈下や盛土で、縄文時代の地面の高さと違います。台地の縁は標高${DAI}mの線を目安にしています。</p>
   <p>案内役の服や髪形は想像の絵です。説明の文は、発掘調査の報告書や区の資料にもとづきます。遺跡の位置は丁目や範囲の代表点の目安です。</p>
   <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。遺跡：文京区「文京区遺跡一覧」、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
