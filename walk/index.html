@@ -167,7 +167,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261218g"></script>
+<script src="./data.js?v=20261219a"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -362,7 +362,7 @@ function drawMark(s) {
   r.el.classList.toggle('tgt', t); r.el.classList.toggle('done', !!st.visited[s.id]);
   r.el.innerHTML = (s.type === '神社' ? ICON.jinja(t) : s.type === '坂' ? ICON.saka(t) : s.shell ? ICON.shell(t) : ICON.site(t)) + `<span class="lb">${esc(nm(s))}</span>`;
 }
-const isFeat = s => s.type === '神社' ? s.j === '縄' : s.type === '遺跡' && /縄/.test(s.e) && !!(s.kc || s.toi || (s.t && s.t.length > 80) || (s.auto && /埋蔵文化財センター/.test(s.auto.src)));
+const isFeat = s => s.type === '神社' ? s.j === '縄' : s.type === '遺跡' && /縄/.test(s.e) && !!(s.feat || s.kc || s.toi || (s.t && s.t.length > 80) || (s.auto && /埋蔵文化財センター/.test(s.auto.src)));
 const SHOW = D.spots.filter(s => s.type === '神社' || s.type === '坂' || /縄/.test(s.e));
 const FEAT = SHOW.filter(isFeat);
 for (const s of SHOW) {
