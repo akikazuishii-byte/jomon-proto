@@ -45,12 +45,17 @@ body:not(.jomon) .legend{opacity:0;pointer-events:none}
 body.far .mk:not(.big):not(.tgt){opacity:0;pointer-events:none}
 body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt){opacity:0;pointer-events:none}
 .mk.thin svg{width:14px;height:14px}.mk.saka svg{width:18px;height:18px}
-#pass{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:8;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 6px 24px rgba(38,35,30,.1);cursor:pointer;transform:translateY(-140%);transition:transform .35s ease}
-#pass.on{transform:none}
+#pass{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:8;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 6px 24px rgba(38,35,30,.1);cursor:pointer;transform:translateY(calc(-100% - 90px));transition:transform .35s ease,visibility 0s .35s}#pass.on{transition:transform .35s ease}
+#pass{visibility:hidden}#pass.on{transform:none;visibility:visible}
 #pass b{display:block;font-family:var(--mincho);font-size:16px}
 #pass span{font-size:13px;line-height:1.6;color:var(--sumi2)}
 @media (prefers-reduced-motion:reduce){#pass{transition:none}}
 .me{pointer-events:none}
+.fan{pointer-events:none;width:130px;height:130px}
+.fan svg{width:100%;height:100%;display:block}
+.fan .beam{transform-origin:65px 65px;transition:transform .25s linear,opacity .4s;opacity:0}
+.fan.has .beam{opacity:1}
+@media (prefers-reduced-motion:reduce){.fan .beam{transition:opacity .4s}}
 /* 全画面の板 */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--kinari);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
 .sheet.open{display:block}
@@ -295,8 +300,37 @@ map.on('zoom', zoomCls); zoomCls();
 
 // ---- 現在地（案内役） ----
 let here = null, meMk = null;
+let fanMk = null, heading = null, fanDeg = 0;
+const FAN = `<svg viewBox="0 0 130 130" aria-hidden="true"><defs><radialGradient id="fg" cx="65" cy="65" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E4A5F" stop-opacity=".42"/><stop offset=".55" stop-color="#2E4A5F" stop-opacity=".16"/><stop offset="1" stop-color="#2E4A5F" stop-opacity="0"/></radialGradient></defs><g class="beam"><path d="M65 65 L44.4 8.6 A60 60 0 0 1 85.6 8.6 Z" fill="url(#fg)"/><path d="M65 65 L44.4 8.6 M65 65 L85.6 8.6" stroke="#2E4A5F" stroke-opacity=".18" stroke-width="1"/></g><ellipse cx="65" cy="65" rx="13" ry="4.5" fill="#26231E" fill-opacity=".18"/></svg>`;
+function drawFan() {
+  if (!fanMk) return;
+  const el = fanMk.getElement(); el.classList.toggle('has', heading !== null);
+  if (heading === null) return;
+  const want = heading - map.getBearing();
+  let d = ((want - fanDeg) % 360 + 540) % 360 - 180; fanDeg += d;
+  el.querySelector('.beam').style.transform = `rotate(${fanDeg}deg)`;
+}
+function onOri(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
+  if (h === null) return;
+  const so = (screen.orientation && screen.orientation.angle) || 0;
+  heading = (h + so + 360) % 360; drawFan();
+}
+let oriOn = false;
+function startCompass() {
+  if (oriOn) return;
+  const go = () => { oriOn = true; addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); };
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {});
+  else if (D) go();
+}
+document.addEventListener('click', startCompass, {once: true, capture: true});
 function setHere(ll, center) {
   here = ll;
+  if (!fanMk) { const f = document.createElement('div'); f.className = 'fan'; f.innerHTML = FAN; fanMk = new maplibregl.Marker({element: f, anchor: 'center', offset: [0, -2]}).setLngLat(ll).addTo(map); map.on('rotate', drawFan); }
+  fanMk.setLngLat(ll);
   if (!meMk) { const el = document.createElement('div'); el.className = 'me'; meMk = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map); }
   meMk.getElement().innerHTML = jj(st.sex || 'f', 46);
   meMk.setLngLat(ll);
