@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>縄文の海を歩く（試作）</title>
+<meta name="theme-color" content="#F3EEE3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.css">
+<style>
+:root{--kinari:#F3EEE3;--card:#FBF8F1;--sumi:#26231E;--sumi2:#5E574C;--ai:#2E4A5F;--shu:#A3402A;--line:#DED4C1;--line2:#D6CDBB;--dai:#E9DDC4;--mincho:'Shippori Mincho',serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--kinari);color:var(--sumi);font-family:'Zen Kaku Gothic New',sans-serif;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit}
+#map{position:fixed;inset:0}
+.top{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.seg{display:flex;padding:4px;border-radius:24px;background:var(--card);border:1px solid var(--line2)}
+.seg button{height:36px;padding:0 18px;border:0;border-radius:18px;background:transparent;font-size:14px;color:var(--sumi2);cursor:pointer}
+.seg button.on{color:#F3EEE3;font-weight:500}
+.seg button.on.now{background:var(--sumi)}.seg button.on.jomon{background:var(--ai)}
+.round{width:44px;height:44px;border-radius:22px;background:var(--card);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.legend{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:12px;z-index:4;display:flex;flex-direction:column;gap:4px;padding:8px 12px;border-radius:12px;background:rgba(251,248,241,.92);border:1px solid var(--line);font-size:11px;transition:opacity .4s}
+.legend span{display:flex;align-items:center;gap:8px}
+body:not(.jomon) .legend{opacity:0;pointer-events:none}
+#locBtn{position:fixed;right:12px;z-index:5}
+.card{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;background:var(--card);border-radius:22px;border:1px solid var(--line);padding:10px 20px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 24px rgba(38,35,30,.08);max-width:520px;margin:0 auto}
+.card .handle{width:36px;height:4px;border-radius:2px;background:var(--line2);align-self:center}
+.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.small{font-size:12px;color:var(--sumi2)}
+.ttl{font-family:var(--mincho);font-weight:700;font-size:23px;line-height:1.35}
+.dist{font-size:20px;font-weight:700;color:var(--shu);white-space:nowrap}
+.sub{font-size:13px;color:var(--sumi2);line-height:1.6}
+.bars{display:flex;gap:5px}.bars i{flex:1;height:4px;border-radius:2px;background:var(--line)}.bars i.d{background:var(--sumi)}.bars i.n{background:var(--shu)}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:26px;border:0;background:var(--sumi);color:#F3EEE3;font-size:16px;font-weight:500;cursor:pointer;width:100%;text-decoration:none}
+.btn.sec{background:transparent;color:var(--sumi);border:1px solid var(--line2)}
+.cardtap{cursor:pointer}
+/* しるし */
+.mk{cursor:pointer;display:flex;align-items:center;gap:4px;transform:translate(0,0)}
+.mk .lb{font-size:12px;color:var(--sumi2);background:rgba(251,248,241,.85);padding:1px 5px;border-radius:6px;white-space:nowrap;display:none}
+.mk.big .lb,.mk.tgt .lb{display:block}
+.mk.tgt .lb{font-family:var(--mincho);font-weight:700;font-size:14px;color:var(--sumi)}
+.mk.done svg .d{fill:var(--sumi2)}
+body.far .mk:not(.big):not(.tgt){opacity:0;pointer-events:none}
+.me{pointer-events:none}
+/* 全画面の板 */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--kinari);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+.sheet.open{display:block}
+.inner{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 30px);min-height:100%;display:flex;flex-direction:column}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2{margin:0;font-family:var(--mincho);font-weight:700}
+.big1{font-family:var(--mincho);font-weight:700;font-size:31px;line-height:1.55;margin:12px 0 0}
+.body{font-size:15px;line-height:1.85;color:var(--sumi2);margin:16px 0 0}
+.src{font-size:11px;line-height:1.7;color:var(--sumi2);margin:14px 0 0}
+.bubble{display:flex;align-items:center;gap:10px}
+.bubble p{margin:0;flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.6}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#EFE3D2;font-size:13px;color:#6E3520;font-weight:500}
+.fact{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.fact:last-child{border-bottom:1px solid var(--line)}
+.fact b{display:block;font-size:12px;color:var(--sumi2);font-weight:500;margin-bottom:2px}
+.fact p{margin:0;font-size:15px;line-height:1.75}
+.toi{margin:22px 0 0;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border-radius:12px;font-size:14px;text-align:left;cursor:pointer;background:var(--kinari);border:1px solid var(--line);line-height:1.5}
+.opt.on{background:#EFE3D2;border:2px solid var(--shu)}
+.opt span:first-child{width:22px;height:22px;flex:none;border-radius:11px;border:1.5px solid var(--sumi);display:flex;align-items:center;justify-content:center;font-size:12px}
+details.more summary{cursor:pointer;font-size:14px;color:var(--ai);padding:12px 0}
+details.more p{margin:0;font-size:14px;line-height:1.85}
+.list a,.list button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 4px;border:0;border-top:1px solid var(--line);background:transparent;font-size:16px;text-align:left;cursor:pointer;text-decoration:none;color:var(--sumi)}
+.list>:last-child{border-bottom:1px solid var(--line)}
+.ccard{display:flex;flex-direction:column;gap:6px;border-radius:20px;background:var(--card);border:1px solid var(--line);padding:16px 18px;margin-top:14px;cursor:pointer;text-align:left}
+.ccard.on{border:2px solid var(--shu)}
+.pick{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px 14px;border-radius:14px;cursor:pointer;background:transparent;border:1px solid var(--line2)}
+.pick.on{background:var(--card);border:2px solid var(--sumi)}
+.rise{animation:rise .9s ease-out both}.rise2{animation:rise .9s .25s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:500;animation:draw 1.6s ease-out both}
+@keyframes draw{from{stroke-dashoffset:500}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.rise,.rise2,.draw{animation:none}}
+.maplibregl-ctrl-attrib{font-size:10px}
+.maplibregl-ctrl-bottom-left{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}
+body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140px)}
+#devTag{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 200px);z-index:7;font-size:11px;background:#fff;border:1px solid #ccc;border-radius:8px;padding:3px 8px;display:none}
+</style>
+</head>
+<body>
+<div id="map" aria-label="地図"></div>
+
+<div class="top">
+  <div class="seg" role="group" aria-label="時代の切り替え">
+    <button type="button" id="mNow" class="now">いま</button>
+    <button type="button" id="mJomon" class="jomon">5000年前</button>
+  </div>
+  <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><svg width="22" height="6"><path d="M1 3H21" stroke="#2E4A5F" stroke-width="2"/></svg>5000年前の海岸線（推定）</span>
+  <span><svg width="22" height="6"><path d="M1 3H21" stroke="#8A8070" stroke-width="2"/></svg>台地の縁（崖）</span>
+  <span><span style="width:22px;height:10px;border-radius:2px;background:#E9DDC4;border:1px solid #D6CDBB"></span>台地（高いところ）</span>
+</div>
+
+<button type="button" class="round" id="locBtn" aria-label="現在地に戻る"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L16 17 L10 13 L4 17 Z" fill="none" stroke="#26231E" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+
+<div class="card" id="card"></div>
+<div id="devTag">開発用：地図をタップすると、そこへ歩いたことになります</div>
+
+<!-- はじめに -->
+<section class="sheet" id="sStart" aria-label="はじめに"><div class="inner" style="padding-left:0;padding-right:0;padding-top:0">
+  <svg viewBox="0 0 390 260" width="100%" style="display:block;max-height:280px" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="390" height="260" fill="#F6F1E6"/>
+    <path d="M230 0 C210 60 250 110 232 170 C220 210 246 240 236 260 H390 V0 Z" fill="#E9DDC4"/>
+    <path d="M230 0 C210 60 250 110 232 170 C220 210 246 240 236 260" fill="none" stroke="#8A8070" stroke-width="1.4" stroke-dasharray="2 4"/>
+    <path d="M0 0 H170 C150 60 195 110 172 170 C158 210 186 240 168 260 H0 Z" fill="#DCE2E1"/>
+    <path d="M170 0 C150 60 195 110 172 170 C158 210 186 240 168 260" fill="none" stroke="#2E4A5F" stroke-width="1.6"/>
+    <text x="70" y="70" font-family="Shippori Mincho,serif" font-size="15" fill="#2E4A5F" letter-spacing="6" writing-mode="tb">縄文の海</text>
+    <circle cx="290" cy="120" r="7" fill="#A3402A"/><circle cx="290" cy="120" r="13" fill="none" stroke="#A3402A" stroke-width="1.2" opacity=".6"/>
+  </svg>
+  <div style="padding:20px 28px 0;display:flex;flex-direction:column;gap:12px">
+    <p class="small" style="margin:0;letter-spacing:.2em">縄文の海を歩く（仮）</p>
+    <h1 style="font-size:30px;line-height:1.45">いつもの坂が、<br>縄文の海辺になる。</h1>
+    <p class="body" style="margin:0">文京区を歩くと、5000年前の海岸線と、そこに暮らした人の跡が見えてくる。</p>
+  </div>
+  <div style="padding:20px 28px 0;display:flex;flex-direction:column;gap:10px">
+    <p style="margin:0;font-size:13px;font-weight:500">一緒に歩く案内役を選ぶ</p>
+    <div style="display:flex;gap:12px">
+      <button type="button" class="pick" data-sex="f"><span class="jj" data-sex="f"></span><span style="font-size:14px;font-weight:500">女性</span></button>
+      <button type="button" class="pick" data-sex="m"><span class="jj" data-sex="m"></span><span style="font-size:14px;font-weight:500">男性</span></button>
+    </div>
+  </div>
+  <div style="margin-top:auto;padding:24px 28px 0;display:flex;flex-direction:column;gap:12px">
+    <button type="button" class="btn" id="startBtn">歩きはじめる</button>
+    <p class="small" style="margin:0;text-align:center;line-height:1.6">現在地は、近くの場所を知らせるためだけに使います。</p>
+  </div>
+</div></section>
+
+<!-- 着いた瞬間 -->
+<section class="sheet" id="sArrive" aria-label="着いた"><div class="inner" id="arriveIn"></div></section>
+<!-- くわしく -->
+<section class="sheet" id="sDetail" aria-label="くわしく"><div class="inner" id="detailIn"></div></section>
+<!-- メニュー・コース・土器・遊び方 -->
+<section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
+
+<script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
+<script src="./data.js"></script>
+<script>
+(() => {
+const D = window.JDATA, $ = id => document.getElementById(id);
+const DEV = /[?&]dev=1/.test(location.search);
+const KEY = 'jomon_walk_v1';
+let st = {sex: null, mode: 'now', visited: {}, kakera: {}, course: null, target: null, toi: {}};
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const byId = id => D.spots.find(s => s.id === id);
+const SEA = 4, DAI = 15; // 縄文の海の高さ（今の標高で4m）。台地と低地の境の目安（15m）
+const ARR = { // 着いた瞬間の大きな1文（報告書・展示の事実から）
+  '動坂': ['この台地に、<br>家の跡が<br>22軒ある。', '同じころに建っていたのは3軒ほど。建て替えながら、何百年も続いたムラだった。'],
+  '千駄木貝塚': ['使わなくなった家に、<br>2人が葬られていた。', null],
+  '団子坂上': ['弥生のムラを、<br>堀がぐるりと<br>囲んでいた。', null],
+  '向ヶ岡貝塚（弥生二丁目遺跡）': ['「弥生時代」の名前は、<br>この町から生まれた。', null],
+  '小石川植物園内貝塚・原町': ['江戸の薬草園の下に、<br>縄文の貝塚が眠る。', null]
+};
+const ERA = {旧: '旧石器', 縄: '縄文', 弥: '弥生'};
+
+// ---- 案内役の絵（想像の絵） ----
+function jj(sex, size) {
+  const f = sex !== 'm';
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="案内役（${f ? '女性' : '男性'}）">
+  <path d="M34 118 L44 80 Q60 72 76 80 L86 118 Z" fill="#CBB48A" stroke="#26231E" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M44 92 L52 86 M52 98 L62 90 M60 104 L72 94 M68 110 L80 100 M40 108 L48 102" stroke="#8A6F48" stroke-width="2" stroke-linecap="round"/>
+  ${f ? '<path d="M37 56 Q36 70 42 76 L46 60 Z M83 56 Q84 70 78 76 L74 60 Z" fill="#26231E"/>' : ''}
+  <circle cx="60" cy="54" r="21" fill="#E2B48A" stroke="#26231E" stroke-width="2.2"/>
+  <path d="M39 54 Q38 32 60 31 Q82 32 81 54 Q74 42 60 42 Q46 42 39 54 Z" fill="#26231E"/>
+  ${f ? '<circle cx="60" cy="25" r="10" fill="#26231E"/><rect x="49" y="19" width="22" height="5" rx="2.5" fill="#A3402A"/><circle cx="38" cy="62" r="4" fill="none" stroke="#A3402A" stroke-width="2.4"/><circle cx="82" cy="62" r="4" fill="none" stroke="#A3402A" stroke-width="2.4"/>'
+      : '<circle cx="60" cy="27" r="7" fill="#26231E"/><path d="M40 46 Q60 38 80 46" fill="none" stroke="#A3402A" stroke-width="3" stroke-linecap="round"/>'}
+  <circle cx="53" cy="56" r="2.2" fill="#26231E"/><circle cx="67" cy="56" r="2.2" fill="#26231E"/>
+  <path d="M55 64 Q60 68 65 64" fill="none" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+document.querySelectorAll('.jj').forEach(e => e.innerHTML = jj(e.dataset.sex, 76));
+
+// ---- アイコン ----
+const ICON = {
+  site: (t) => `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">${t ? '<circle cx="14" cy="14" r="13" fill="none" stroke="#A3402A" stroke-width="1.2" opacity=".5"/><circle cx="14" cy="14" r="8" fill="#A3402A"/>' : '<circle cx="14" cy="14" r="8" fill="#F6F1E6" stroke="#26231E" stroke-width="1.8"/><circle class="d" cx="14" cy="14" r="2.5" fill="#26231E"/>'}</svg>`,
+  shell: (t) => t ? ICON.site(true) : `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 20 Q14 2 23 20 Z" fill="#F6F1E6" stroke="#26231E" stroke-width="1.8" stroke-linejoin="round"/><path class="d" d="M14 20 V9 M10 20 L12 11 M18 20 L16 11" stroke="#26231E" stroke-width="1.3"/></svg>`,
+  jinja: (t) => t ? ICON.site(true) : `<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 8 H24 M6 12 H22 M8 8 V24 M20 8 V24" fill="none" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/></svg>`
+};
+
+// ---- 地図 ----
+const GSI = 'https://cyberjapandata.gsi.go.jp/xyz/';
+function makeCanvas(w, h) { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+async function toBuffer(cv) { const b = cv.convertToBlob ? await cv.convertToBlob({type: 'image/png'}) : await new Promise(r => cv.toBlob(r, 'image/png')); return await b.arrayBuffer(); }
+async function fetchPng(url, signal) { const r = await fetch(url, {signal}); if (!r.ok) return null; return await createImageBitmap(await r.blob()); }
+let flat = null;
+async function flatTile() { if (!flat) { const cv = makeCanvas(256, 256), x = cv.getContext('2d'); x.fillStyle = 'rgb(128,0,0)'; x.fillRect(0, 0, 256, 256); flat = await toBuffer(cv); } return flat.slice(0); }
+const decode = (r, g, b) => { const v = r * 65536 + g * 256 + b; return v === 8388608 ? 0 : v > 8388608 ? (v - 16777216) * 0.01 : v * 0.01; };
+maplibregl.addProtocol('gsidem', async (params, abort) => {
+  const [z, x, y] = params.url.replace('gsidem://', '').split('/').map(Number);
+  let bmp = null;
+  try { bmp = await fetchPng(z >= 15 ? `${GSI}dem5a_png/15/${x}/${y}.png` : `${GSI}dem_png/${z}/${x}/${y}.png`, abort.signal); } catch (e) { if (abort.signal.aborted) throw e; }
+  if (!bmp) return {data: await flatTile()};
+  const cv = makeCanvas(bmp.width, bmp.height), ctx = cv.getContext('2d'); ctx.drawImage(bmp, 0, 0);
+  const img = ctx.getImageData(0, 0, bmp.width, bmp.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const t = decode(d[i], d[i + 1], d[i + 2]) + 32768; d[i] = Math.floor(t / 256); d[i + 1] = Math.floor(t) % 256; d[i + 2] = Math.floor((t - Math.floor(t)) * 256); d[i + 3] = 255; }
+  ctx.putImageData(img, 0, 0); return {data: await toBuffer(cv)};
+});
+// 標高を1点だけ調べる（5mメッシュ）
+const demCache = new Map();
+async function demAt(lng, lat) {
+  const z = 15, n = 2 ** z, xf = (lng + 180) / 360 * n, yr = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)), yf = (1 - yr / Math.PI) / 2 * n;
+  const x = Math.floor(xf), y = Math.floor(yf), k = x + '/' + y;
+  try {
+    let px = demCache.get(k);
+    if (!px) { const b = await fetchPng(`${GSI}dem5a_png/15/${x}/${y}.png`); if (!b) return null; const c = makeCanvas(256, 256), cx = c.getContext('2d'); cx.drawImage(b, 0, 0); px = cx.getImageData(0, 0, 256, 256).data; demCache.set(k, px); }
+    const i = (Math.floor((yf - y) * 256) * 256 + Math.floor((xf - x) * 256)) * 4; const v = px[i] * 65536 + px[i + 1] * 256 + px[i + 2];
+    return v === 8388608 ? null : decode(px[i], px[i + 1], px[i + 2]);
+  } catch (e) { return null; }
+}
+// 縄文の色：海（青みのグレー）、海岸線（藍の線）、低地（薄い生成り）、台地の縁（墨の線）、台地（土色）
+const reliefJ = ['interpolate', ['linear'], ['elevation'],
+  -10, '#D3DCDD', SEA - 0.45, '#DCE2E1', SEA - 0.44, '#2E4A5F', SEA + 0.15, '#2E4A5F', SEA + 0.16, '#F6F1E6',
+  DAI - 0.6, '#F6F1E6', DAI - 0.59, '#8A8070', DAI + 0.3, '#8A8070', DAI + 0.31, '#E9DDC4', 60, '#E4D6BA'];
+const map = new maplibregl.Map({
+  container: 'map', center: [139.7525, 35.7265], zoom: 15, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
+  style: {version: 8,
+    sources: {
+      pale: {type: 'raster', tiles: [GSI + 'pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>'},
+      dem: {type: 'raster-dem', tiles: ['gsidem://{z}/{x}/{y}'], tileSize: 256, maxzoom: 15, encoding: 'terrarium', attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院 標高タイル</a>'},
+      roads: {type: 'vector', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf'], minzoom: 4, maxzoom: 16, attribution: '<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank">国土地理院最適化ベクトルタイル</a>'}
+    },
+    layers: [
+      {id: 'bg', type: 'background', paint: {'background-color': '#ECE9E3'}},
+      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-saturation': -1, 'raster-contrast': -0.15, 'raster-brightness-min': 0.08, 'raster-opacity': 1, 'raster-opacity-transition': {duration: 500}}},
+      {id: 'relief', type: 'color-relief', source: 'dem', paint: {'color-relief-color': reliefJ, 'color-relief-opacity': 0, 'color-relief-opacity-transition': {duration: 700}}},
+      {id: 'road', type: 'line', source: 'roads', 'source-layer': 'RdCL', minzoom: 13,
+        filter: ['!', ['in', ['get', 'vt_code'], ['literal', [2703, 2704, 2713, 2714, 2723, 2724, 2733, 2734]]]],
+        layout: {'line-join': 'round', 'line-cap': 'round'},
+        paint: {'line-color': '#FFFFFF', 'line-opacity': 0, 'line-opacity-transition': {duration: 700}, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.4, 16, 2, 18, 6]}}
+    ]}
+});
+map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
+map.on('load', () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
+
+function setMode(m) {
+  st.mode = m; save();
+  const j = m === 'jomon';
+  document.body.classList.toggle('jomon', j);
+  $('mNow').classList.toggle('on', !j); $('mJomon').classList.toggle('on', j);
+  const go = () => {
+    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 1);
+    map.setPaintProperty('relief', 'color-relief-opacity', j ? 1 : 0);
+    map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 0);
+    map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#ECE9E3');
+  };
+  if (map.isStyleLoaded()) go(); else map.once('load', go);
+  renderCard();
+}
+$('mNow').onclick = () => setMode('now');
+$('mJomon').onclick = () => setMode('jomon');
+
+// ---- しるし ----
+const marks = {};
+function mkEl(s) {
+  const el = document.createElement('div'); el.className = 'mk' + (s.big ? ' big' : '');
+  el.setAttribute('role', 'button'); el.setAttribute('aria-label', s.n); el.tabIndex = 0;
+  el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); });
+  return el;
+}
+function drawMark(s) {
+  const r = marks[s.id], t = st.target === s.id;
+  r.el.classList.toggle('tgt', t); r.el.classList.toggle('done', !!st.visited[s.id]);
+  r.el.innerHTML = (s.type === '神社' ? ICON.jinja(t) : s.shell ? ICON.shell(t) : ICON.site(t)) + `<span class="lb">${esc(s.n.replace(/（.*?）/, ''))}</span>`;
+}
+const SHOW = D.spots.filter(s => s.type === '神社' || /縄/.test(s.e));
+for (const s of SHOW) {
+  const el = mkEl(s); marks[s.id] = {el, m: new maplibregl.Marker({element: el, anchor: 'left', offset: [-11, 0]}).setLngLat(s.ll).addTo(map)};
+  drawMark(s);
+}
+const zoomCls = () => document.body.classList.toggle('far', map.getZoom() < 15.2);
+map.on('zoom', zoomCls); zoomCls();
+
+// ---- 現在地（案内役） ----
+let here = null, meMk = null;
+function setHere(ll, center) {
+  here = ll;
+  if (!meMk) { const el = document.createElement('div'); el.className = 'me'; meMk = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map); }
+  meMk.getElement().innerHTML = jj(st.sex || 'f', 46);
+  meMk.setLngLat(ll);
+  if (center) map.easeTo({center: ll, duration: 600});
+  checkArrive(); renderCard();
+}
+const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+let firstFix = true, watchId = null;
+function startGeo() {
+  if (!navigator.geolocation || watchId !== null) return;
+  watchId = navigator.geolocation.watchPosition(p => { const ll = [p.coords.longitude, p.coords.latitude]; const inArea = ll[0] > 139.72 && ll[0] < 139.79 && ll[1] > 35.70 && ll[1] < 35.745; setHere(ll, firstFix && inArea); firstFix = false; }, () => {}, {enableHighAccuracy: true, maximumAge: 5000});
+}
+$('locBtn').onclick = () => { if (here) map.easeTo({center: here, zoom: Math.max(map.getZoom(), 16)}); else startGeo(); };
+if (DEV) { $('devTag').style.display = 'block'; map.on('click', e => setHere([e.lngLat.lng, e.lngLat.lat], false)); }
+
+// ---- 次の行き先 ----
+const course = () => st.course != null ? D.courses[st.course] : null;
+function autoTarget() {
+  const c = course();
+  if (c) { const id = c.ids.find(i => !st.visited[i]); if (id) return id; }
+  const from = here || map.getCenter().toArray();
+  let best = null, bd = 1e9;
+  for (const s of SHOW) { if (st.visited[s.id] || s.type !== '遺跡') continue; const d = dist(from, s.ll) * (s.big ? 0.6 : 1); if (d < bd) { bd = d; best = s.id; } }
+  return best;
+}
+function setTarget(id, fly) {
+  const old = st.target; st.target = id; save();
+  if (old && marks[old]) drawMark(byId(old));
+  if (id && marks[id]) drawMark(byId(id));
+  if (fly && id) { const s = byId(id); map.easeTo({center: s.ll, duration: 500}); }
+  renderCard();
+}
+const walkMin = m => Math.max(1, Math.round(m / 75));
+const mStr = m => m >= 1000 ? (m / 1000).toFixed(1) + 'km' : Math.round(m / 10) * 10 + 'm';
+function eraLine(s) {
+  if (s.type === '神社') return '神社';
+  if (s.kc) return s.kc[1];
+  return [...(s.e || '')].map(e => ERA[e]).join('・') + 'の遺跡';
+}
+function renderCard() {
+  const c = $('card');
+  if (st.mode !== 'jomon') {
+    c.innerHTML = `<div class="handle"></div><div><p class="small" style="margin:0">いま立っている場所</p><p class="ttl" style="margin:4px 0 0;font-size:21px">5000年前、ここは何だった？</p></div><button type="button" class="btn" id="toJ">5000年前を見る</button>`;
+    $('toJ').onclick = () => setMode('jomon'); placeLoc(); return;
+  }
+  if (!st.target || st.visited[st.target] && !course()) { const t = autoTarget(); if (t && t !== st.target) { st.target = t; save(); drawMark(byId(t)); } }
+  const s = byId(st.target);
+  if (!s) { c.innerHTML = `<div class="handle"></div><p class="ttl" style="margin:0">ぜんぶ歩きました</p>`; placeLoc(); return; }
+  const cr = course(); let bars = '', crTxt = '';
+  if (cr) {
+    const i = cr.ids.indexOf(s.id); crTxt = `${esc(cr.name.split('・')[0])}コース　${i + 1} / ${cr.ids.length}`;
+    bars = `<div class="bars" aria-hidden="true">${cr.ids.map(id => `<i class="${st.visited[id] ? 'd' : id === s.id ? 'n' : ''}"></i>`).join('')}</div>`;
+  }
+  const d = here ? dist(here, s.ll) : null;
+  const sub = s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
+  c.innerHTML = `<div class="handle"></div>
+  <div class="row"><span class="small">${st.visited[s.id] ? '歩いた場所' : '次は'}</span><span class="small">${crTxt}</span></div>
+  <div class="row cardtap" id="cardOpen"><span class="ttl">${esc(s.n.replace(/（.*?）/, ''))}</span><span class="dist">${d != null ? mStr(d) : ''}</span></div>
+  <span class="sub">${d != null ? `歩いて約${walkMin(d)}分・` : ''}${esc(sub)}</span>${bars}`;
+  $('cardOpen').onclick = () => openDetail(s.id);
+  placeLoc();
+}
+function placeLoc() { requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; }); }
+addEventListener('resize', placeLoc);
+
+// ---- 着いた ----
+let arriving = false;
+function checkArrive() {
+  if (!here || arriving) return;
+  for (const s of SHOW) {
+    if (st.visited[s.id]) continue;
+    if (s.type === '神社' && s.j !== '縄') continue;
+    const r = s.big ? 110 : 60;
+    if (dist(here, s.ll) <= r) { arrive(s); return; }
+  }
+}
+async function arrive(s) {
+  arriving = true;
+  st.visited[s.id] = Date.now();
+  let newKakera = false;
+  if (s.type === '遺跡' && /縄/.test(s.e)) { st.kakera[s.n] = (st.kakera[s.n] || 0) + 1; newKakera = true; }
+  save(); if (marks[s.id]) drawMark(s);
+  try { navigator.vibrate && navigator.vibrate([30, 60, 30]); } catch (e) {}
+  const h = await demAt(s.ll[0], s.ll[1]);
+  const high = h != null && h >= DAI;
+  const a = ARR[s.n];
+  const big = a ? a[0] : s.kc ? esc(s.kc[0]) : s.type === '神社' ? esc(s.n) : esc(s.n.replace(/（.*?）/, '') + 'に、着いた。');
+  const firstSent = t => (t || '').split('。')[0] + ((t || '').includes('。') ? '。' : '');
+  const body = a && a[1] ? a[1] : s.g ? firstSent(s.g) : s.type === '神社' ? firstSent(s.jt) : firstSent(s.t) || (s.k ? s.k : '');
+  const say = s.kc ? 'いま見られるのは、' + s.kc[3].split('。')[0] + '。' : h != null ? (high ? 'ここは台地の上。海を見下ろす高さだよ。' : 'ここは崖の下の低いところ。海のすぐそばだよ。') : 'このあたりを、見まわしてみよう。';
+  const total = Object.values(st.kakera).reduce((x, y) => x + y, 0);
+  const prof = high
+    ? `<path d="M0 108 H88 C84 118 80 124 74 128 H0 Z" fill="#DCE2E1"/><path d="M0 108 H88" stroke="#2E4A5F" stroke-width="1.4"/><path d="M0 150 V128 H70 C92 128 98 62 122 56 C170 48 260 52 334 50 V150 Z" fill="#E9DDC4"/><path class="draw" d="M0 128 H70 C92 128 98 62 122 56 C170 48 260 52 334 50" fill="none" stroke="#26231E" stroke-width="1.6"/><circle cx="210" cy="51" r="5" fill="#A3402A"/><circle cx="210" cy="51" r="12" fill="none" stroke="#A3402A" stroke-width="1" opacity=".5"/><text x="8" y="124" font-size="11" fill="#2E4A5F">海</text><text x="104" y="104" font-size="11" fill="#5E574C">崖</text><text x="166" y="30" font-size="11" fill="#5E574C">いまここ（台地の上）</text>`
+    : `<path d="M0 108 H150 C146 116 140 120 130 122 H0 Z" fill="#DCE2E1"/><path d="M0 108 H150" stroke="#2E4A5F" stroke-width="1.4"/><path d="M0 150 V122 H130 C170 120 200 118 230 116 C252 114 258 60 280 54 C300 50 320 50 334 50 V150 Z" fill="#E9DDC4"/><path class="draw" d="M0 122 H130 C170 120 200 118 230 116 C252 114 258 60 280 54 C300 50 320 50 334 50" fill="none" stroke="#26231E" stroke-width="1.6"/><circle cx="190" cy="118" r="5" fill="#A3402A"/><circle cx="190" cy="118" r="12" fill="none" stroke="#A3402A" stroke-width="1" opacity=".5"/><text x="8" y="102" font-size="11" fill="#2E4A5F">海</text><text x="150" y="94" font-size="11" fill="#5E574C">いまここ（崖の下）</text><text x="276" y="88" font-size="11" fill="#5E574C">台地</text>`;
+  const cr = course(); const ci = cr ? cr.ids.indexOf(s.id) : -1;
+  $('arriveIn').innerHTML = `
+  <div class="head"><p class="small" style="margin:0;letter-spacing:.15em">${ci >= 0 ? esc(cr.name.split('・')[0]) + 'コース　' + (ci + 1) + ' / ' + cr.ids.length : '着いた'}</p>
+  <button type="button" class="round" id="arrX" aria-label="地図に戻る"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <svg viewBox="0 0 334 150" width="100%" style="margin-top:22px;max-width:420px;font-family:'Zen Kaku Gothic New',sans-serif" role="img" aria-label="${high ? '海から崖を上った台地の上' : '崖の下の低いところ'}の断面図">${prof}</svg>
+  ${h != null ? `<p class="small" style="margin:6px 0 0">いまの標高 約${Math.round(h)}m（5000年前の海面は、いまの標高で約${SEA}mと仮定）</p>` : ''}
+  <p class="small rise" style="margin:22px 0 0">${esc(s.n.replace(/（.*?）/, ''))}　${esc(eraLine(s))}</p>
+  <h1 class="big1 rise">${big}</h1>
+  <p class="body rise2">${esc(body)}</p>
+  <p class="src">出典：${esc((s.s || '').split('／')[0])}</p>
+  <div style="margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:12px">
+    <div class="bubble">${jj(st.sex, 52)}<p>${esc(say)}</p></div>
+    ${newKakera ? `<div class="chip"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 7 L15 3 L19 12 L9 19 L3 14 Z" fill="#B8714E" stroke="#26231E" stroke-width="1.3" stroke-linejoin="round"/></svg>土器のかけらを1つ見つけた　${Math.min(total, 12)} / 12</div>` : ''}
+    <button type="button" class="btn" id="arrMore">くわしく読む</button>
+  </div>`;
+  open('sArrive');
+  $('arrX').onclick = () => { close('sArrive'); arriving = false; nextAfter(s); };
+  $('arrMore').onclick = () => { close('sArrive'); arriving = false; openDetail(s.id); };
+}
+function nextAfter(s) { if (st.target === s.id) { st.target = null; setTarget(autoTarget(), false); } else renderCard(); }
+
+// ---- くわしく ----
+function openDetail(id) {
+  const s = byId(id); if (!s) return;
+  let facts = '';
+  if (s.kc) facts = [['いつ', s.kc[1]], ['何があった', s.kc[2]], ['いま見られる', s.kc[3]]].map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  else if (s.type === '神社') facts = [['神社のなりたち', s.t], ['縄文とのつながり', s.jt], ['地形', s.story]].filter(x => x[1]).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  else facts = [['どんな遺跡', s.k], ['場所', s.a]].concat(s.t ? [['わかっていること', s.t]] : []).map(([a, b]) => `<div class="fact"><div><b>${a}</b><p>${esc(b)}</p></div></div>`).join('');
+  const found = s.f ? `<div class="fact"><div><b>見つかったもの</b><p>${esc(s.f.split('／').join('、'))}</p></div></div>` : '';
+  const more = s.kc && s.t ? `<details class="more"><summary>もっとくわしく読む</summary><p>${esc(s.t)}</p></details>` : '';
+  let toi = '';
+  if (s.toi) {
+    const pick = st.toi[s.n];
+    toi = `<div class="toi"><p class="small" style="margin:0;letter-spacing:.15em;color:#A3402A">あなたはどう思う？</p><h2 style="font-size:19px;line-height:1.55">${esc(s.toi.q)}</h2>
+    ${s.toi.c.map((c, i) => `<button type="button" class="opt${pick === i ? ' on' : ''}" data-i="${i}"><span>${'アイウ'[i]}</span><span>${esc(c)}</span></button>`).join('')}
+    ${pick != null ? `<div style="padding-top:12px;border-top:1px dashed #D6CDBB"><p class="small" style="margin:0 0 6px">研究でわかっていること</p><p style="margin:0;font-size:14px;line-height:1.85">${esc(s.toi.a)}</p></div>` : ''}</div>`;
+  }
+  const cr = course(); const ci = cr ? cr.ids.indexOf(s.id) : -1; const nx = ci >= 0 && ci < cr.ids.length - 1 ? byId(cr.ids[ci + 1]) : null;
+  $('detailIn').innerHTML = `<div class="head"><button type="button" class="round" id="detX" aria-label="戻る"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 L5 9 L11 15" fill="none" stroke="#26231E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span></span></div>
+  <p class="small" style="margin:18px 0 0">${esc(s.a || '')}</p>
+  <h1 style="font-size:28px;margin-top:6px">${esc(s.n)}</h1>
+  <p class="small" style="margin:6px 0 0">${esc(eraLine(s))}</p>
+  <div style="margin-top:18px">${facts}${found}</div>${more}${toi}
+  <p class="src" style="margin-top:22px">出典：${esc(s.s)}</p>
+  <div style="margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px">
+    <button type="button" class="btn" id="detGo">${nx ? '次の場所へ　' + esc(nx.n.replace(/（.*?）/, '')) : st.target === s.id ? '地図に戻る' : 'ここへ行く'}</button>
+  </div>`;
+  open('sDetail'); $('sDetail').scrollTop = 0;
+  $('detX').onclick = () => close('sDetail');
+  $('detGo').onclick = () => { close('sDetail'); if (nx) setTarget(nx.id, true); else if (st.target !== s.id) setTarget(s.id, true); };
+  $('detailIn').querySelectorAll('.opt').forEach(b => b.onclick = () => { st.toi[s.n] = +b.dataset.i; save(); const y = $('sDetail').scrollTop; openDetail(id); $('sDetail').scrollTop = y; });
+}
+
+// ---- メニュー ----
+function menu() {
+  const total = Object.values(st.kakera).reduce((x, y) => x + y, 0);
+  $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">メニュー</h1>${xBtn()}</div>
+  <div class="list" style="margin-top:22px">
+    <button type="button" id="goCourse"><span>コースを選ぶ</span><span class="small">${course() ? esc(course().name) : '自由に歩いています'}</span></button>
+    <button type="button" id="goDoki"><span>集めた土器</span><span class="small">${Math.min(total, 12)} / 12</span></button>
+    <button type="button" id="goSex"><span>案内役を変える</span><span class="small">${st.sex === 'm' ? '男性' : '女性'}</span></button>
+    <button type="button" id="goAbout"><span>遊び方と出典</span><span></span></button>
+  </div>
+  <p class="small" style="margin-top:auto;padding-top:24px;line-height:1.7">試作です。前の試作は <a href="../" style="color:#2E4A5F">こちら</a>。</p>`;
+  open('sMenu');
+  $('goCourse').onclick = courses; $('goDoki').onclick = doki; $('goAbout').onclick = about;
+  $('goSex').onclick = () => { close('sMenu'); open('sStart'); };
+  bindX();
+}
+const xBtn = () => `<button type="button" class="round" data-x aria-label="閉じる"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>`;
+const bindX = () => $('menuIn').querySelectorAll('[data-x]').forEach(b => b.onclick = () => close('sMenu'));
+function courses() {
+  $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">コースを選ぶ</h1>${xBtn()}</div>
+  <p class="body" style="margin-top:12px">坂を上り下りしながら、5000年前の海辺とムラをたどる。</p>
+  ${D.courses.map((c, i) => { const done = c.ids.filter(id => st.visited[id]).length; return `<button type="button" class="ccard${st.course === i ? ' on' : ''}" data-c="${i}">
+    <span class="small" style="${st.course === i ? 'color:#A3402A;font-weight:500' : ''}">${st.course === i ? '歩いている途中　' : ''}${done} / ${c.ids.length}</span>
+    <span class="ttl" style="font-size:19px">${esc(c.name)}</span>
+    <span class="sub">${c.ids.map(id => esc(byId(id).n.replace(/（.*?）/, ''))).join('・')}</span></button>`; }).join('')}
+  <button type="button" class="ccard${st.course == null ? ' on' : ''}" data-c="-1"><span class="ttl" style="font-size:19px">コースに入れずに歩く</span><span class="sub">近くの遺跡を順に案内します</span></button>`;
+  bindX();
+  $('menuIn').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c; st.course = i < 0 ? null : i; st.target = null; save(); close('sMenu'); setMode('jomon'); setTarget(autoTarget(), true); });
+}
+function doki() {
+  const total = Object.values(st.kakera).reduce((x, y) => x + y, 0), n = Math.min(total, 12);
+  const cells = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) cells.push([90 + c * 55, 18 + r * 64]);
+  const fill = cells.map(([x, y], i) => `<rect x="${x}" y="${y}" width="55" height="64" fill="${i < n ? '#B8714E' : '#EDE4D3'}"/>`).join('');
+  $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">集めた土器</h1>${xBtn()}</div>
+  <svg viewBox="0 0 342 300" width="100%" style="max-width:360px;align-self:center;margin-top:10px" role="img" aria-label="12このかけらのうち${n}こ">
+  <defs><clipPath id="pot"><path d="M96 34 Q171 18 246 34 L232 70 Q250 150 226 230 Q214 268 171 274 Q128 268 116 230 Q92 150 110 70 Z"/></clipPath></defs>
+  <g clip-path="url(#pot)">${fill}<g stroke="#F3EEE3" stroke-width="2.5"><path d="M145 10 V280 M200 10 V280 M80 82 H260 M80 146 H260 M80 210 H260"/></g></g>
+  <path d="M96 34 Q171 18 246 34 L232 70 Q250 150 226 230 Q214 268 171 274 Q128 268 116 230 Q92 150 110 70 Z" fill="none" stroke="#26231E" stroke-width="2"/></svg>
+  <p class="ttl" style="text-align:center;margin:6px 0 0">${n} / 12</p>
+  <p class="body" style="text-align:center;margin-top:6px">${n >= 12 ? '勝坂式の深鉢がそろった。動坂遺跡でたくさん見つかっている形。' : `あと${12 - n}つで、勝坂式の深鉢がそろう。<br>動坂遺跡でたくさん見つかっている形。`}</p>
+  <div class="list" style="margin-top:14px">${Object.entries(st.kakera).map(([k, v]) => `<button type="button" data-n="${esc(k)}"><span>${esc(k.replace(/（.*?）/, ''))}</span><span class="small">${v}つ</span></button>`).join('') || '<p class="small">縄文の遺跡に着くと、かけらが1つ見つかります。</p>'}</div>
+  <p class="small" style="margin-top:auto;padding-top:20px">縄文の土器の実物は、文京ふるさと歴史館で見られます。</p>`;
+  bindX();
+}
+function about() {
+  $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">遊び方と出典</h1>${xBtn()}</div>
+  <div class="body" style="margin-top:14px">
+  <p>地図の上の「5000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
+  <p>海の広さは、いまの標高データで海面を約${SEA}m上げた推定です。下町は地盤沈下や盛土で、縄文時代の地面の高さと違います。台地の縁は標高${DAI}mの線を目安にしています。</p>
+  <p>案内役の服や髪形は想像の絵です。説明の文は、発掘調査の報告書や区の資料にもとづきます。遺跡の位置は丁目や範囲の代表点の目安です。</p>
+  <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。遺跡：文京区「文京区遺跡一覧」、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
+  <button type="button" class="btn sec" id="reset" style="margin-top:20px">記録を消して、はじめからにする</button>`;
+  bindX();
+  $('reset').onclick = () => { if (confirm('歩いた記録と集めたかけらを消します。よろしいですか？')) { localStorage.removeItem(KEY); location.reload(); } };
+}
+$('menuBtn').onclick = menu;
+
+// ---- 板の開け閉め ----
+function open(id) { $(id).classList.add('open'); }
+function close(id) { $(id).classList.remove('open'); }
+
+// ---- はじめに ----
+let pickSex = st.sex || 'f';
+const paintPick = () => document.querySelectorAll('.pick').forEach(b => b.classList.toggle('on', b.dataset.sex === pickSex));
+document.querySelectorAll('.pick').forEach(b => b.onclick = () => { pickSex = b.dataset.sex; paintPick(); });
+paintPick();
+$('startBtn').onclick = () => { st.sex = pickSex; save(); close('sStart'); if (here) setHere(here); startGeo(); renderCard(); };
+
+// ---- はじまり ----
+setMode(st.mode || 'now');
+if (!st.sex) open('sStart'); else startGeo();
+if (st.target && marks[st.target]) drawMark(byId(st.target));
+window.__walk = {setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
+})();
+</script>
+</body>
+</html>
