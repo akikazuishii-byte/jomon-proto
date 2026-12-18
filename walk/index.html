@@ -288,7 +288,7 @@ map.on('load', () => {
   const S = 'ofm', cls = ['get', 'class'];
   const wz = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 13, a, 18, b];
   const big = ['match', cls, ['motorway', 'trunk'], true, false], pri = ['match', cls, ['primary'], true, false], sec = ['match', cls, ['secondary', 'tertiary'], true, false];
-  const width = k => ['case', big, wz(2 * k, 22 * k), pri, wz(1.6 * k, 18 * k), sec, wz(1.2 * k, 14 * k), wz(0.6 * k, 9 * k)];
+  const width = k => ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['case', big, 2 * k, pri, 1.6 * k, sec, 1.1 * k, 0.4 * k], 18, ['case', big, 22 * k, pri, 18 * k, sec, 14 * k, 9 * k]];
   const roadF = ['all', ['match', cls, ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'street', 'residential'], true, false]];
   const L = [
     {id: 'now-green', type: 'fill', 'source-layer': 'landcover', filter: ['match', cls, ['grass', 'wood', 'farmland'], true, false], paint: {'fill-color': '#D8EECC'}},
