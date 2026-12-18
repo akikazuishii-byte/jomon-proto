@@ -102,13 +102,13 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <div class="top">
   <div class="seg" role="group" aria-label="時代の切り替え">
     <button type="button" id="mNow" class="now">いま</button>
-    <button type="button" id="mJomon" class="jomon">5000年前</button>
+    <button type="button" id="mJomon" class="jomon">6000年前</button>
   </div>
   <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 </div>
 
 <div class="legend" aria-hidden="true">
-  <span><span style="width:22px;height:10px;border-radius:2px;background:#B9CBD2;border:1px solid #9DB4BE"></span>5000年前の海</span>
+  <span><span style="width:22px;height:10px;border-radius:2px;background:#B9CBD2;border:1px solid #9DB4BE"></span>6000年前の海</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:linear-gradient(90deg,#F6F1E6,#9C9182 55%,#E9DDC4)"></span>台地の縁（崖）</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#E9DDC4;border:1px solid #D6CDBB"></span>台地（高いところ）</span>
 </div>
@@ -133,7 +133,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
   <div style="padding:20px 28px 0;display:flex;flex-direction:column;gap:12px">
     <p class="small" style="margin:0;letter-spacing:.2em">縄文の海を歩く（仮）</p>
     <h1 style="font-size:30px;line-height:1.45">いつもの坂が、<br>縄文の海辺になる。</h1>
-    <p class="body" style="margin:0">文京区を歩くと、5000年前の海岸線と、そこに暮らした人の跡が見えてくる。</p>
+    <p class="body" style="margin:0">文京区を歩くと、6000年前の海岸線と、そこに暮らした人の跡が見えてくる。</p>
   </div>
   <div style="padding:20px 28px 0;display:flex;flex-direction:column;gap:10px">
     <p style="margin:0;font-size:13px;font-weight:500">一緒に歩く案内役を選ぶ</p>
@@ -246,7 +246,7 @@ const map = new maplibregl.Map({
     },
     layers: [
       {id: 'bg', type: 'background', paint: {'background-color': '#ECE9E3'}},
-      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-saturation': -1, 'raster-contrast': -0.35, 'raster-brightness-min': 0.3, 'raster-opacity': 0.5, 'raster-opacity-transition': {duration: 500}}},
+      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-opacity': 0.95, 'raster-opacity-transition': {duration: 500}}},
       {id: 'relief', type: 'color-relief', source: 'dem', paint: {'color-relief-color': reliefJ, 'color-relief-opacity': 0, 'color-relief-opacity-transition': {duration: 700}}},
       {id: 'shade', type: 'hillshade', source: 'dem', paint: {'hillshade-exaggeration': 0, 'hillshade-exaggeration-transition': {duration: 700}, 'hillshade-shadow-color': '#6B6252', 'hillshade-highlight-color': 'rgba(255,255,255,0)', 'hillshade-accent-color': 'rgba(0,0,0,0)', 'hillshade-illumination-anchor': 'map'}},
       {id: 'road', type: 'line', source: 'roads', 'source-layer': 'RdCL', minzoom: 13,
@@ -285,11 +285,11 @@ function setMode(m) {
   document.body.classList.toggle('jomon', j);
   $('mNow').classList.toggle('on', !j); $('mJomon').classList.toggle('on', j);
   const go = () => {
-    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 0.5);
+    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 0.95);
     map.setPaintProperty('relief', 'color-relief-opacity', j ? 1 : 0);
-    map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 1);
+    map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 0);
     map.setPaintProperty('shade', 'hillshade-exaggeration', j ? 0.45 : 0);
-    map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#ECE9E3');
+    map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#F7F7F4');
   };
   if (map.isStyleLoaded()) go(); else map.once('load', go);
   renderCard();
@@ -399,7 +399,7 @@ function eraLine(s) {
 function renderCard() {
   const c = $('card');
   if (st.mode !== 'jomon') {
-    c.innerHTML = `<div class="handle"></div><div><p class="small" style="margin:0">いま立っている場所</p><p class="ttl" style="margin:4px 0 0;font-size:21px">5000年前、ここは何だった？</p></div><button type="button" class="btn" id="toJ">5000年前を見る</button>`;
+    c.innerHTML = `<div class="handle"></div><div><p class="small" style="margin:0">いま立っている場所</p><p class="ttl" style="margin:4px 0 0;font-size:21px">6000年前、ここは何だった？</p></div><button type="button" class="btn" id="toJ">6000年前を見る</button>`;
     $('toJ').onclick = () => setMode('jomon'); placeLoc(); return;
   }
   if (!st.target || st.visited[st.target] && !course()) { const t = autoTarget(); if (t && t !== st.target) { st.target = t; save(); drawMark(byId(t)); } }
@@ -553,7 +553,7 @@ const xBtn = () => `<button type="button" class="round" data-x aria-label="閉�
 const bindX = () => $('menuIn').querySelectorAll('[data-x]').forEach(b => b.onclick = () => close('sMenu'));
 function courses() {
   $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">コースを選ぶ</h1>${xBtn()}</div>
-  <p class="body" style="margin-top:12px">坂を上り下りしながら、5000年前の海辺とムラをたどる。</p>
+  <p class="body" style="margin-top:12px">坂を上り下りしながら、6000年前の海辺とムラをたどる。</p>
   ${D.courses.map((c, i) => { const done = c.ids.filter(id => st.visited[id]).length; return `<button type="button" class="ccard${st.course === i ? ' on' : ''}" data-c="${i}">
     <span class="small" style="${st.course === i ? 'color:#A3402A;font-weight:500' : ''}">${st.course === i ? '歩いている途中　' : ''}${done} / ${c.ids.length}</span>
     <span class="ttl" style="font-size:19px">${esc(c.name)}</span>
@@ -580,7 +580,8 @@ function doki() {
 function about() {
   $('menuIn').innerHTML = `<div class="head"><h1 style="font-size:26px">遊び方と出典</h1>${xBtn()}</div>
   <div class="body" style="margin-top:14px">
-  <p>地図の上の「5000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。途中で坂や小さな遺跡の近くを通ると、画面の上に短い話が出ます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
+  <p>地図の上の「6000年前」を押すと、縄文時代の海と台地が重なります。下のカードの場所へ歩いて、着くと、その場所の話が開きます。途中で坂や小さな遺跡の近くを通ると、画面の上に短い話が出ます。縄文の遺跡では土器のかけらが1つ見つかり、12こで深鉢がそろいます。</p>
+  <p>縄文時代は約1万6500年前から1万年以上続きました。海がいちばん広がったのは約6000年前で、その後、約5300年前から海は引きはじめます。文京区の縄文の遺跡は、約5000年前の中期のものが多くあります（田邉由美子「縄文海進と貝塚」Ocean Newsletter 第518号、2022）。</p>
   <p>海の広さは、いまの標高データで海面を約${SEA}m上げた推定です。下町は地盤沈下や盛土で、縄文時代の地面の高さと違います。台地の縁は標高${DAI}mの線を目安にしています。</p>
   <p>案内役の服や髪形は想像の絵です。説明の文は、発掘調査の報告書や区の資料にもとづきます。遺跡の位置は丁目や範囲の代表点の目安です。</p>
   <p>地図・標高：国土地理院（地理院タイル、標高タイル、最適化ベクトルタイル）。坂の線：道路中心線（国土地理院）と標高から引き、位置は地図で確かめたもの。遺跡：文京区「文京区遺跡一覧」「文京区遺跡分布図」（2026年4月現在。範囲の線）、東京都教育委員会「東京都遺跡地図情報」、各遺跡の発掘調査報告書。神社：文京区の観光ページ、東京都神社庁ほか。各場所の出典は「くわしく」の下にあります。</p></div>
