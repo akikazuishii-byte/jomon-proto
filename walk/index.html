@@ -95,7 +95,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 </div>
 
 <div class="legend" aria-hidden="true">
-  <span><svg width="22" height="6"><path d="M1 3H21" stroke="#2E4A5F" stroke-width="2"/></svg>5000年前の海岸線（推定）</span>
+  <span><span style="width:22px;height:10px;border-radius:2px;background:#CFDCE0;border:1px solid #B9CAD0"></span>5000年前の海（推定）</span>
   <span><svg width="22" height="6"><path d="M1 3H21" stroke="#8A8070" stroke-width="2"/></svg>台地の縁（崖）</span>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#E9DDC4;border:1px solid #D6CDBB"></span>台地（高いところ）</span>
 </div>
@@ -218,8 +218,8 @@ async function demAt(lng, lat) {
 }
 // 縄文の色：海（青みのグレー）、海岸線（藍の線）、低地（薄い生成り）、台地の縁（墨の線）、台地（土色）
 const reliefJ = ['interpolate', ['linear'], ['elevation'],
-  -10, '#D3DCDD', SEA - 0.45, '#DCE2E1', SEA - 0.44, '#2E4A5F', SEA + 0.15, '#2E4A5F', SEA + 0.16, '#F6F1E6',
-  DAI - 0.6, '#F6F1E6', DAI - 0.59, '#8A8070', DAI + 0.3, '#8A8070', DAI + 0.31, '#E9DDC4', 60, '#E4D6BA'];
+  -10, '#B9CAD0', SEA - 1, '#C9D7DB', SEA, '#CFDCE0', SEA + 0.01, '#F6F1E6',
+  DAI - 0.4, '#F6F1E6', DAI - 0.39, '#8A8070', DAI + 0.2, '#8A8070', DAI + 0.21, '#E9DDC4', 60, '#E4D6BA'];
 const map = new maplibregl.Map({
   container: 'map', center: [139.7525, 35.7265], zoom: 15.6, maxZoom: 18.5, minZoom: 12, attributionControl: false, pitchWithRotate: false, dragRotate: false,
   style: {version: 8,
