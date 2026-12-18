@@ -302,7 +302,7 @@ map.on('zoom', zoomCls); zoomCls();
 // ---- 現在地（案内役） ----
 let here = null, meMk = null;
 let fanMk = null, heading = null, fanDeg = 0;
-const FAN = `<svg viewBox="0 0 180 180" aria-hidden="true"><defs><radialGradient id="fg" cx="90" cy="90" r="74" gradientUnits="userSpaceOnUse"><stop offset="0.36" stop-color="#2E4A5F" stop-opacity=".45"/><stop offset=".7" stop-color="#2E4A5F" stop-opacity=".14"/><stop offset="1" stop-color="#2E4A5F" stop-opacity="0"/></radialGradient></defs><circle cx="90" cy="90" r="27" fill="none" stroke="#2E4A5F" stroke-opacity=".28" stroke-width="1.2"/><g class="beam"><path d="M78.6 65.5 L58.7 22.9 A74 74 0 0 1 121.3 22.9 L101.4 65.5 A27 27 0 0 0 78.6 65.5 Z" fill="url(#fg)"/><path d="M84.7 62.5 L90.0 53.0 L95.3 62.5 Z" fill="#2E4A5F"/></g></svg>`;
+const FAN = `<svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="27" fill="none" stroke="#2E4A5F" stroke-opacity=".28" stroke-width="1.2"/><g class="beam"><path d="M84.7 62.5 L90.0 53.0 L95.3 62.5 Z" fill="#2E4A5F"/></g></svg>`;
 function drawFan() {
   if (!fanMk) return;
   const el = fanMk.getElement(); el.classList.toggle('has', heading !== null);
