@@ -167,7 +167,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261219a"></script>
+<script src="./data.js?v=20261219b"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -573,6 +573,7 @@ function openDetail(id) {
   let nearSaka = '';
   if (s.type === '遺跡' && !s.kc) { let b = null, bd = 400; for (const x of D.spots) { if (x.type !== '坂' || !x.t) continue; const d = dist(s.ll, x.ll); if (d < bd) { bd = d; b = x; } }
     if (b) nearSaka = `<div class="fact"><div><b>近くの坂（約${Math.round(bd / 10) * 10}m）　${esc(b.n)}</b><p>${esc(b.t)}</p></div></div>`; }
+  const later = s.more ? `<div class="fact"><div><b>その後の調査</b><p>${esc(s.more.t)}</p><p class="src" style="margin:6px 0 0">${esc(s.more.src)}</p></div></div>` : '';
   const found = s.f ? `<div class="fact"><div><b>見つかったもの</b><p>${esc(s.f.split('／').join('、'))}</p></div></div>` : '';
   const more = s.kc && s.t ? `<details class="more"><summary>もっとくわしく読む</summary><p>${esc(s.t)}</p></details>` : '';
   let toi = '';
@@ -587,7 +588,7 @@ function openDetail(id) {
   <p class="small" style="margin:18px 0 0">${esc(s.a || '')}</p>
   <h1 style="font-size:28px;margin-top:6px">${esc(nm(s))}</h1>
   <p class="small" style="margin:6px 0 0">${esc(eraLine(s))}</p>
-  <div style="margin-top:18px">${facts}${found}${nearSaka}</div>${more}${toi}
+  <div style="margin-top:18px">${facts}${later}${found}${nearSaka}</div>${more}${toi}
   <p class="src" style="margin-top:22px">出典：${esc(s.auto ? s.auto.src + (s.s && !s.s.startsWith(s.auto.src.split('／')[0]) ? '／' + s.s : '') : s.s)}</p>${s.area ? '<p class="src">地図の線は遺跡の範囲：文京区「文京区遺跡分布図」（2026年4月現在）をもとに描いたもの。縄文だけでなく、ほかの時代の範囲も含みます。</p>' : ''}
   <div style="margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px">
     <button type="button" class="btn" id="detGo">${nx ? '次の場所へ　' + esc(nm(nx)) : st.target === s.id ? '地図に戻る' : 'ここへ行く'}</button>
