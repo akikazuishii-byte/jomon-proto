@@ -261,6 +261,21 @@ function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
   src.setData(s && s.area ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[...s.area, s.area[0]]]}}]} : AREA0);
 }
+const NOW_LAYERS = [];
+map.on('load', () => {
+  const S = 'roads', W = ['match', ['get', 'vt_rnkwidth'], '19.5m以上', 1.0, '13m-19.5m未満', 0.75, '5.5m-13m未満', 0.5, '3m-5.5m未満', 0.34, 0.24];
+  const wz = k => ['interpolate', ['exponential', 2], ['zoom'], 14, ['*', W, 3 * k], 18, ['*', W, 40 * k]];
+  const major = ['match', ['get', 'vt_rdctg'], ['国道', '高速自動車国道等'], true, false];
+  const L = [
+    {id: 'now-park', type: 'fill', 'source-layer': 'SpcfArea', paint: {'fill-color': '#D3ECC9', 'fill-opacity': 0.7}},
+    {id: 'now-water', type: 'fill', 'source-layer': 'WA', paint: {'fill-color': '#AAD3EE'}},
+    {id: 'now-bld', type: 'fill', 'source-layer': 'BldA', minzoom: 15, paint: {'fill-color': '#ECE9E4', 'fill-outline-color': '#DDD9D2'}},
+    {id: 'now-rail', type: 'line', 'source-layer': 'RailCL', filter: ['!=', ['get', 'vt_railstate'], '地下'], paint: {'line-color': '#B9B6B0', 'line-width': 2}},
+    {id: 'now-case', type: 'line', 'source-layer': 'RdCL', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#D6D2CB', 'line-width': wz(1.25)}},
+    {id: 'now-road', type: 'line', 'source-layer': 'RdCL', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['case', major, '#FCE7A2', '#FFFFFF'], 'line-width': wz(1)}}
+  ];
+  for (const l of L) { map.addLayer({...l, source: S, layout: {...(l.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}, 'road'); NOW_LAYERS.push(l.id); }
+});
 map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); });
 const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
 function selSaka(id) { if (map.getLayer('saka-sel')) map.setFilter('saka-sel', ['==', ['get', 'id'], id || '']); }
@@ -285,11 +300,12 @@ function setMode(m) {
   document.body.classList.toggle('jomon', j);
   $('mNow').classList.toggle('on', !j); $('mJomon').classList.toggle('on', j);
   const go = () => {
-    map.setPaintProperty('pale', 'raster-opacity', j ? 0 : 0.95);
+    map.setPaintProperty('pale', 'raster-opacity', 0);
+    for (const id of NOW_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', j ? 'none' : 'visible');
     map.setPaintProperty('relief', 'color-relief-opacity', j ? 1 : 0);
     map.setPaintProperty('road', 'line-opacity', j ? 0.55 : 0);
     map.setPaintProperty('shade', 'hillshade-exaggeration', j ? 0.45 : 0);
-    map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#F7F7F4');
+    map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#F5F3EF');
   };
   if (map.isStyleLoaded()) go(); else map.once('load', go);
   renderCard();
