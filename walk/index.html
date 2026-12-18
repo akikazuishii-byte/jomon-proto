@@ -51,9 +51,9 @@ body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt){opacity:0;pointer-events
 #pass span{font-size:13px;line-height:1.6;color:var(--sumi2)}
 @media (prefers-reduced-motion:reduce){#pass{transition:none}}
 .me{pointer-events:none}
-.fan{pointer-events:none;width:130px;height:130px}
+.fan{pointer-events:none;width:180px;height:180px}
 .fan svg{width:100%;height:100%;display:block}
-.fan .beam{transform-origin:65px 65px;transition:transform .25s linear,opacity .4s;opacity:0}
+.fan .beam{transform-origin:50% 50%;transform-box:view-box;transition:transform .25s linear,opacity .4s;opacity:0}
 .fan.has .beam{opacity:1}
 @media (prefers-reduced-motion:reduce){.fan .beam{transition:opacity .4s}}
 /* 全画面の板 */
@@ -155,7 +155,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261218c"></script>
+<script src="./data.js?v=20261218d"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -301,7 +301,7 @@ map.on('zoom', zoomCls); zoomCls();
 // ---- 現在地（案内役） ----
 let here = null, meMk = null;
 let fanMk = null, heading = null, fanDeg = 0;
-const FAN = `<svg viewBox="0 0 130 130" aria-hidden="true"><defs><radialGradient id="fg" cx="65" cy="65" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E4A5F" stop-opacity=".42"/><stop offset=".55" stop-color="#2E4A5F" stop-opacity=".16"/><stop offset="1" stop-color="#2E4A5F" stop-opacity="0"/></radialGradient></defs><g class="beam"><path d="M65 65 L44.4 8.6 A60 60 0 0 1 85.6 8.6 Z" fill="url(#fg)"/><path d="M65 65 L44.4 8.6 M65 65 L85.6 8.6" stroke="#2E4A5F" stroke-opacity=".18" stroke-width="1"/></g><ellipse cx="65" cy="65" rx="13" ry="4.5" fill="#26231E" fill-opacity=".18"/></svg>`;
+const FAN = `<svg viewBox="0 0 130 130" aria-hidden="true"><defs><radialGradient id="fg" cx="65" cy="65" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E4A5F" stop-opacity=".62"/><stop offset=".6" stop-color="#2E4A5F" stop-opacity=".26"/><stop offset="1" stop-color="#2E4A5F" stop-opacity="0"/></radialGradient></defs><g class="beam"><path d="M65 65 L44.4 8.6 A60 60 0 0 1 85.6 8.6 Z" fill="url(#fg)"/><path d="M65 65 L44.4 8.6 M65 65 L85.6 8.6" stroke="#2E4A5F" stroke-opacity=".3" stroke-width="1.2"/></g><ellipse cx="65" cy="65" rx="13" ry="4.5" fill="#26231E" fill-opacity=".18"/></svg>`;
 function drawFan() {
   if (!fanMk) return;
   const el = fanMk.getElement(); el.classList.toggle('has', heading !== null);
