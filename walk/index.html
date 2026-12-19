@@ -76,7 +76,7 @@ body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt),body.mid .mk.minor:not(.
 #pickP{display:none}
 body.picking #card{display:none}
 body.picking #pickP{display:flex}
-body.routing #pickP{display:none}
+body.routing.picking #routeP{display:none}
 .btns2{display:flex;gap:8px}.btns2 .btn{flex:1}
 body.routing #card{display:none}
 body.routing #routeP{display:flex}
@@ -540,7 +540,7 @@ $('card').addEventListener('click', e => { if (e.target.classList.contains('hand
   c.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
     if (dy > 30 && !st.cardMin) { st.cardMin = true; save(); applyFold(); } else if (dy < -30 && st.cardMin) { st.cardMin = false; save(); applyFold(); } }, {passive: true}); }
 $('legBtn').onclick = () => { st.legMin = !st.legMin; save(); applyFold(); };
-function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const bc = document.body.classList, h = (bc.contains('routing') ? $('routeP') : bc.contains('picking') ? $('pickP') : $('card')).getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
+function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const bc = document.body.classList, h = (bc.contains('picking') ? $('pickP') : bc.contains('routing') ? $('routeP') : $('card')).getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
 addEventListener('resize', placeLoc);
 
 // ---- 着いた ----
@@ -760,7 +760,7 @@ async function pickDest(r) {
     const j = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from[0]},${from[1]};${r.ll[0]},${r.ll[1]}?overview=full&geometries=geojson`).then(x => x.json());
     if (j.routes && j.routes[0]) line = j.routes[0].geometry.coordinates;
   } catch (e) {}
-  route = {name: r.name, line};
+  route = {name: r.name, line, destId: r.id || null};
   map.getSource('route') && map.getSource('route').setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: line}});
   const b = line.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(line[0], line[0]));
   touching = false; lastTouch = Date.now() + 25000; // 道を見ているあいだは30秒ほど現在地に戻さない
@@ -772,6 +772,7 @@ function showRoute() {
   const L = route.line, cum = alongIdx(L), total = cum[cum.length - 1];
   const near = [];
   for (const s of D.spots) {
+    if (s.id === route.destId) continue;
     if (s.type === '神社' && s.j !== '縄') continue;
     if (s.type === '遺跡' && !/縄/.test(s.e)) continue;
     let best = 1e9, at = 0;
@@ -795,9 +796,9 @@ function showPick(s) {
   const d = here ? dist(here, s.ll) : null;
   const sub = s.type === '坂' ? '坂' + (s.y ? '（' + s.y + '）' : '') : s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
   $('pickP').innerHTML = `<div class="handle"></div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div><p class="ttl" style="margin:0;font-size:20px">${esc(nm(s))}</p><p class="small" style="margin:4px 0 0">${esc(sub)}</p></div>${d != null ? `<span class="dist">${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d / 10) * 10 + 'm'}</span>` : ''}</div>
-  <div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button><button type="button" class="btn" id="pkGo">ここへ行く</button></div>`;
+  <div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button><button type="button" class="btn" id="pkGo">${route ? '行き先をここに変える' : 'ここへ行く'}</button></div>`;
   $('pkMore').onclick = () => openDetail(s.id);
-  $('pkGo').onclick = () => { hidePick(); pickDest({name: nm(s), ll: s.line ? s.line[s.line.length - 1] : s.ll, go: true}); };
+  $('pkGo').onclick = () => { hidePick(); pickDest({name: nm(s), ll: s.line ? s.line[s.line.length - 1] : s.ll, go: true, id: s.id}); };
   document.body.classList.add('picking'); placeLoc();
 }
 function hidePick() { if (!document.body.classList.contains('picking')) return; document.body.classList.remove('picking'); placeLoc(); }
