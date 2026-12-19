@@ -455,7 +455,7 @@ function setHere(ll, center) {
   meMk.getElement().innerHTML = jj(st.sex || 'f', 46);
   meMk.setLngLat(ll);
   if (center) map.easeTo({center: ll, duration: 600});
-  checkArrive(); renderCard(); checkStops();
+  checkArrive(); renderCard(); checkStops(); checkOffRoute();
 }
 const distLine = (p, L) => { let m = 1e9; const kx = 91000, ky = 111000; for (let i = 0; i < L.length - 1; i++) { const ax = (L[i][0] - p[0]) * kx, ay = (L[i][1] - p[1]) * ky, bx = (L[i + 1][0] - p[0]) * kx, by = (L[i + 1][1] - p[1]) * ky, dx = bx - ax, dy = by - ay; let t = -(ax * dx + ay * dy) / ((dx * dx + dy * dy) || 1); t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return L.length === 1 ? dist(p, L[0]) : m; };
 const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -582,7 +582,7 @@ function checkArrive() {
     const d = s.line ? distLine(here, s.line) : dist(here, s.ll), r = s.type === '坂' ? 35 : 50;
     if (d <= r && d < bd) { bd = d; best = s; }
   }
-  if (best) passBy(best);
+  if (best && Date.now() - lastPass > 60000 && !document.querySelector('.sheet.open')) passBy(best);
 }
 async function arrive(s) {
   showArea(s);
@@ -592,6 +592,7 @@ async function arrive(s) {
   if (s.type === '遺跡' && /縄/.test(s.e)) { st.kakera[s.n] = (st.kakera[s.n] || 0) + 1; newKakera = true; }
   save(); if (marks[s.id]) drawMark(s);
   try { navigator.vibrate && navigator.vibrate([30, 60, 30]); } catch (e) {}
+  chime('arrive');
   const h = await demAt(s.ll[0], s.ll[1]);
   const high = h != null && h >= DAI;
   const a = ARR[s.n];
@@ -626,12 +627,29 @@ function nextAfter(s) { if (st.target === s.id) { st.target = null; setTarget(au
 
 // ---- 通りすがり ----
 let passTimer = null;
+// ---- 知らせの音（着いたとき。メニューで切れる） ----
+let actx = null;
+function unlockAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+document.addEventListener('click', unlockAudio, {capture: true});
+document.addEventListener('touchend', unlockAudio, {capture: true, passive: true});
+function chime(kind) {
+  if (st.sound === false || !actx) return;
+  try {
+    const notes = kind === 'arrive' ? [784, 1046] : [880];
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.16;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === 'arrive' ? 0.22 : 0.1, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.55); });
+  } catch (e) {}
+}
+let lastPass = 0;
 function passBy(s, byTap) {
   if (!byTap) { st.passed[s.id] = Date.now(); save(); }
   if (s.line) selSaka(s.id);
   const line = s.type === '坂' ? s.t : s.auto ? s.auto.big.replace(/<br>/g, '') : eraLine(s);
   const el = $('pass');
-  el.innerHTML = (s.type === '坂' ? ICON.saka(false) : ICON.site(false)) + `<div><b>${esc(nm(s))}${s.type === '坂' && s.y ? '<small style="font-family:Zen Kaku Gothic New,sans-serif;font-size:11px;color:#5E574C;margin-left:6px">' + esc(s.y) + '</small>' : ''}</b><span>${esc(line.length > 70 ? line.slice(0, 68) + '…' : line)}</span></div>`;
+  if (!byTap) { lastPass = Date.now(); chime('pass'); }
+  const kind = s.type === '坂' ? '坂' : s.type === '神社' ? '神社' : '通りすがりの遺跡';
+  el.innerHTML = (s.type === '坂' ? ICON.saka(false) : ICON.site(false)) + `<div><small style="display:block;font-size:10px;letter-spacing:.12em;color:#2E4A5F">${kind}</small><b>${esc(nm(s))}${s.type === '坂' && s.y ? '<small style="font-family:Zen Kaku Gothic New,sans-serif;font-size:11px;color:#5E574C;margin-left:6px">' + esc(s.y) + '</small>' : ''}</b><span>${esc(line.length > 70 ? line.slice(0, 68) + '…' : line)}</span></div>`;
   el.onclick = () => { el.classList.remove('on'); openDetail(s.id); };
   el.classList.add('on');
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
@@ -687,6 +705,7 @@ function menu() {
     <button type="button" id="goCourse"><span>コースを選ぶ</span><span class="small">${course() ? esc(course().name) : '自由に歩いています'}</span></button>
     <button type="button" id="goDoki"><span>集めた土器</span><span class="small">${Math.min(total, 12)} / 12</span></button>
     <button type="button" id="goSex"><span>案内役を変える</span><span class="small">${st.sex === 'm' ? '男性' : '女性'}</span></button>
+    <button type="button" id="goSound"><span>着いたときの音</span><span class="small">${st.sound === false ? 'なし' : 'あり'}</span></button>
     <button type="button" id="goTrack"><span>歩いた道の線を消す</span><span class="small">${track.length > 1 ? fmtM(track.reduce((a, p, i) => { const q = track[i - 1]; if (!q) return a; const d = dist(q, p); return d > 120 || p[2] - q[2] > 600000 ? a : a + d; }, 0)) : 'なし'}</span></button>
     <button type="button" id="goAbout"><span>遊び方と出典</span><span></span></button>
   </div>
@@ -694,6 +713,7 @@ function menu() {
   open('sMenu');
   $('goCourse').onclick = courses; $('goDoki').onclick = doki; $('goAbout').onclick = about;
   $('goSex').onclick = () => { close('sMenu'); open('sStart'); };
+  $('goSound').onclick = () => { st.sound = st.sound === false; save(); unlockAudio(); if (st.sound !== false) chime('arrive'); menu(); };
   $('goTrack').onclick = () => { if (track.length && confirm('地図の上の、歩いた道の線を消します。よろしいですか？')) { track = []; try { localStorage.removeItem(TKEY); } catch (e) {} const src = map.getSource('track'); if (src) src.setData(trackFC()); menu(); } };
   bindX();
 }
@@ -708,7 +728,7 @@ function courses() {
     <span class="sub">${c.ids.map(id => esc(nm(byId(id)))).join('・')}</span></button>`; }).join('')}
   <button type="button" class="ccard${st.course == null ? ' on' : ''}" data-c="-1"><span class="ttl" style="font-size:19px">コースに入れずに歩く</span><span class="sub">近くの遺跡を順に案内します</span></button>`;
   bindX();
-  $('menuIn').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c; st.course = i < 0 ? null : i; st.target = null; save(); close('sMenu'); setMode('jomon'); setTarget(autoTarget(), true); });
+  $('menuIn').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c; st.course = i < 0 ? null : i; st.target = null; save(); close('sMenu'); setMode('jomon'); setTarget(autoTarget(), true); startCourseRoute(); });
 }
 function doki() {
   const total = Object.values(st.kakera).reduce((x, y) => x + y, 0), n = Math.min(total, 12);
@@ -817,12 +837,28 @@ async function computeRoute(fit) {
   }
   showRoute();
 }
+// コースを選んだら、まだ行っていない場所を順に経由地にした道を出す
+let routeCourse = null;
+function startCourseRoute() {
+  if (st.course == null) { if (routeCourse != null) clearRoute(); return; }
+  const c = D.courses[st.course], left = c.ids.filter(id => !st.visited[id]).map(byId).filter(Boolean);
+  if (!left.length) { toast('このコースは全部歩きました'); return; }
+  stops = left.map(stopOf); done = []; routeCourse = st.course; computeRoute(true);
+}
+// 道から80m以上はなれて歩いたら、今いる場所から引き直す（30秒に1回まで）
+let lastReroute = 0;
+function checkOffRoute() {
+  if (!route || !here || Date.now() - lastReroute < 30000 || $('routeP').classList.contains('busy')) return;
+  let m = 1e9; for (let i = 0; i < route.line.length; i += 2) m = Math.min(m, dist(here, route.line[i]));
+  if (m > 80) { lastReroute = Date.now(); computeRoute(false); }
+}
 function checkStops() {
   if (!route || !stops.length || !here) return;
   const p = stops[0];
-  if (dist(here, p.ll) > 40) return;
+  if (dist(here, p.ll) > 40 && !(p.id && st.visited[p.id] && routeCourse != null)) return;
   done.push(stops.shift());
-  if (!stops.length) { clearRoute(); toast('目的地に着きました：' + p.name); return; }
+  chime('arrive');
+  if (!stops.length) { const c = routeCourse; clearRoute(); toast(c != null ? 'コースを歩き終えました' : '目的地に着きました：' + p.name); return; }
   toast(p.name + ' に寄りました。次は ' + stops[0].name);
   computeRoute(false);
 }
@@ -845,7 +881,7 @@ function showRoute() {
   const sb = (cls, label, i, path) => `<button type="button" class="sbtn ${cls}" data-i="${i}" aria-label="${label}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}" fill="none" stroke="#26231E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const longer = prevTotal && total > prevTotal * 1.3 && total - prevTotal > 300 ? `<p class="small" style="margin:0;color:#A3402A">さっきより ${fmtM(total - prevTotal)} 長くなりました</p>` : '';
   $('routeP').innerHTML = `<span class="handle"></span>
-  <div class="hd" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><p class="ttl" style="margin:0;font-size:18px">${stops.length > 1 ? '寄り道して ' : ''}${esc(route.name)}へ</p><span class="dist">${fmtM(total)}</span></div>
+  <div class="hd" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><p class="ttl" style="margin:0;font-size:18px">${routeCourse != null ? esc(D.courses[routeCourse].name) : (stops.length > 1 ? '寄り道して ' : '') + esc(route.name) + 'へ'}</p><span class="dist">${fmtM(total)}</span></div>
   <p class="small" style="margin:0">歩いて約${Math.max(1, Math.round(total / 75))}分${done.length ? `・${done.length}か所 寄った` : ''}</p>${longer}
   <div class="lst">
   <p class="small" style="margin:8px 0 2px">行く順番</p>
@@ -941,7 +977,7 @@ function showPick(s) {
   document.body.classList.add('picking'); placeLoc();
 }
 function hidePick() { if (!document.body.classList.contains('picking')) return; document.body.classList.remove('picking'); placeLoc(); }
-function clearRoute() { route = null; stops = []; done = []; prevTotal = null; $('routeP').classList.remove('min', 'busy'); stopMks.forEach(m => m.remove()); stopMks = []; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
+function clearRoute() { route = null; stops = []; done = []; routeCourse = null; prevTotal = null; $('routeP').classList.remove('min', 'busy'); stopMks.forEach(m => m.remove()); stopMks = []; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
 onStyle(() => {
   map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9}});
@@ -961,6 +997,7 @@ $('startBtn').onclick = () => { st.sex = pickSex; save(); close('sStart'); if (h
 
 // ---- はじまり ----
 setMode(st.mode || 'now'); applyFold(); setFollow(true);
+if (st.course != null) setTimeout(startCourseRoute, 2500);
 if (!st.sex) open('sStart'); else startGeo();
 if (st.target && marks[st.target]) drawMark(byId(st.target));
 window.__walk = {onOri, setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
