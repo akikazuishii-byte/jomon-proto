@@ -447,7 +447,10 @@ map.on('load', () => {
   map.addLayer({id: 'track', type: 'line', source: 'track', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#26231E', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 18, 4], 'line-dasharray': [0.1, 1.8]}});
 });
 function setFollow(v) { follow = v; $('locBtn').classList.toggle('on', v); $('locBtn').setAttribute('aria-label', v ? '現在地を追いかけています' : '現在地に戻る'); }
-map.on('dragstart', e => { if (e.originalEvent) setFollow(false); });
+// 指で地図をはっきり動かしたときだけ追いかけを止める（タップの小さなずれでは止めない）
+let drag0 = null;
+map.on('dragstart', e => { if (e.originalEvent) drag0 = map.project(here || map.getCenter()); });
+map.on('dragend', e => { if (!drag0) return; const p = map.project(here || map.getCenter()); if (Math.hypot(p.x - drag0.x, p.y - drag0.y) > 60) setFollow(false); else if (follow && here) map.easeTo({center: here, duration: 300}); drag0 = null; });
 function startGeo() {
   if (!navigator.geolocation || watchId !== null) return;
   watchId = navigator.geolocation.watchPosition(p => { const ll = [p.coords.longitude, p.coords.latitude]; const inArea = ll[0] > 139.72 && ll[0] < 139.79 && ll[1] > 35.70 && ll[1] < 35.745; setHere(ll, inArea && (firstFix || follow)); addTrack(ll, p.coords.accuracy); firstFix = false; }, () => {}, {enableHighAccuracy: true, maximumAge: 5000});
