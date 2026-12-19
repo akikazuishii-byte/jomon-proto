@@ -319,7 +319,8 @@ const map = new maplibregl.Map({
 // 地図の土台（スタイル）ができたら実行。タイルの読み込みを待たない
 const onStyle = fn => { if (map.isStyleLoaded()) fn(); else map.once('style.load', fn); };
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
-onStyle(() => setTimeout(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }, 300));
+{ const shut = () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } };
+  onStyle(() => setTimeout(shut, 300)); map.once('idle', shut); map.once('movestart', shut); }
 const AREA0 = {type: 'FeatureCollection', features: []};
 function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
@@ -464,14 +465,19 @@ let firstFix = true, watchId = null, follow = true;
 // 歩いた道
 const TKEY = 'jomon_walk_track_v1';
 let track = []; try { track = JSON.parse(localStorage.getItem(TKEY) || '[]'); } catch (e) {}
-const trackFC = () => ({type: 'FeatureCollection', features: track.length > 1 ? [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: track.map(p => [p[0], p[1]])}}] : []});
+// GPSが飛んだとき（120m以上）や、時間があいたとき（10分以上）は線をつながない
+const trackFC = () => { const segs = []; let cur = [];
+  for (let i = 0; i < track.length; i++) { const p = track[i], q = track[i - 1];
+    if (q && (dist(q, p) > 120 || p[2] - q[2] > 600000)) { if (cur.length > 1) segs.push(cur); cur = []; }
+    cur.push([p[0], p[1]]); }
+  if (cur.length > 1) segs.push(cur);
+  return {type: 'FeatureCollection', features: segs.length ? [{type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: segs}}] : []}; };
 function addTrack(ll, acc) {
   if (acc != null && acc > 35) return;
   const last = track[track.length - 1];
   if (last && dist(last, ll) < 8) return;
-  if (last && Date.now() - last[2] > 1000 * 60 * 60 * 3) track.push(null);
   track.push([+ll[0].toFixed(6), +ll[1].toFixed(6), Date.now()]);
-  track = track.filter(Boolean).slice(-3000);
+  track = track.slice(-3000);
   try { localStorage.setItem(TKEY, JSON.stringify(track)); } catch (e) {}
   const src = map.getSource('track'); if (src) src.setData(trackFC());
 }
@@ -681,7 +687,7 @@ function menu() {
     <button type="button" id="goCourse"><span>コースを選ぶ</span><span class="small">${course() ? esc(course().name) : '自由に歩いています'}</span></button>
     <button type="button" id="goDoki"><span>集めた土器</span><span class="small">${Math.min(total, 12)} / 12</span></button>
     <button type="button" id="goSex"><span>案内役を変える</span><span class="small">${st.sex === 'm' ? '男性' : '女性'}</span></button>
-    <button type="button" id="goTrack"><span>歩いた道の線を消す</span><span class="small">${track.length > 1 ? fmtM(alongIdx(track).slice(-1)[0]) : 'なし'}</span></button>
+    <button type="button" id="goTrack"><span>歩いた道の線を消す</span><span class="small">${track.length > 1 ? fmtM(track.reduce((a, p, i) => { const q = track[i - 1]; if (!q) return a; const d = dist(q, p); return d > 120 || p[2] - q[2] > 600000 ? a : a + d; }, 0)) : 'なし'}</span></button>
     <button type="button" id="goAbout"><span>遊び方と出典</span><span></span></button>
   </div>
   <p class="small" style="margin-top:auto;padding-top:24px;line-height:1.7">試作です。前の試作は <a href="../" style="color:#2E4A5F">こちら</a>。</p>`;
