@@ -25,6 +25,7 @@ button{font-family:inherit;color:inherit}
 .legend span{display:flex;align-items:center;gap:8px}
 body:not(.jomon) .legend{opacity:0;pointer-events:none}
 #locBtn{position:fixed;right:12px;z-index:5}
+#locBtn.on svg path{fill:#2E4A5F;stroke:#2E4A5F}
 .card{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;background:var(--card);border-radius:22px;border:1px solid var(--line);padding:10px 20px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 24px rgba(38,35,30,.08);max-width:520px;margin:0 auto}
 .card .handle{width:36px;height:4px;border-radius:2px;background:var(--line2);align-self:center;position:relative}
 .card .handle::after{content:"";position:absolute;left:-40px;right:-40px;top:-12px;bottom:-10px;cursor:pointer}
@@ -415,12 +416,14 @@ function setHere(ll, center) {
 }
 const distLine = (p, L) => { let m = 1e9; const kx = 91000, ky = 111000; for (let i = 0; i < L.length - 1; i++) { const ax = (L[i][0] - p[0]) * kx, ay = (L[i][1] - p[1]) * ky, bx = (L[i + 1][0] - p[0]) * kx, by = (L[i + 1][1] - p[1]) * ky, dx = bx - ax, dy = by - ay; let t = -(ax * dx + ay * dy) / ((dx * dx + dy * dy) || 1); t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return L.length === 1 ? dist(p, L[0]) : m; };
 const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
-let firstFix = true, watchId = null;
+let firstFix = true, watchId = null, follow = true;
+function setFollow(v) { follow = v; $('locBtn').classList.toggle('on', v); $('locBtn').setAttribute('aria-label', v ? '現在地を追いかけています' : '現在地に戻る'); }
+map.on('dragstart', e => { if (e.originalEvent) setFollow(false); });
 function startGeo() {
   if (!navigator.geolocation || watchId !== null) return;
-  watchId = navigator.geolocation.watchPosition(p => { const ll = [p.coords.longitude, p.coords.latitude]; const inArea = ll[0] > 139.72 && ll[0] < 139.79 && ll[1] > 35.70 && ll[1] < 35.745; setHere(ll, firstFix && inArea); firstFix = false; }, () => {}, {enableHighAccuracy: true, maximumAge: 5000});
+  watchId = navigator.geolocation.watchPosition(p => { const ll = [p.coords.longitude, p.coords.latitude]; const inArea = ll[0] > 139.72 && ll[0] < 139.79 && ll[1] > 35.70 && ll[1] < 35.745; setHere(ll, inArea && (firstFix || follow)); firstFix = false; }, () => {}, {enableHighAccuracy: true, maximumAge: 5000});
 }
-$('locBtn').onclick = () => { if (here) map.easeTo({center: here, zoom: Math.max(map.getZoom(), 16)}); else startGeo(); };
+$('locBtn').onclick = () => { setFollow(true); if (here) map.easeTo({center: here, zoom: Math.max(map.getZoom(), 16)}); else startGeo(); };
 if (DEV) { $('devTag').style.display = 'block'; map.on('click', e => setHere([e.lngLat.lng, e.lngLat.lat], false)); }
 
 // ---- 次の行き先 ----
@@ -484,7 +487,7 @@ $('card').addEventListener('click', e => { if (e.target.classList.contains('hand
   c.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
     if (dy > 30 && !st.cardMin) { st.cardMin = true; save(); applyFold(); } else if (dy < -30 && st.cardMin) { st.cardMin = false; save(); applyFold(); } }, {passive: true}); }
 $('legBtn').onclick = () => { st.legMin = !st.legMin; save(); applyFold(); };
-function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; }); }
+function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
 addEventListener('resize', placeLoc);
 
 // ---- 着いた ----
@@ -670,7 +673,7 @@ paintPick();
 $('startBtn').onclick = () => { st.sex = pickSex; save(); close('sStart'); if (here) setHere(here); startGeo(); renderCard(); };
 
 // ---- はじまり ----
-setMode(st.mode || 'now'); applyFold();
+setMode(st.mode || 'now'); applyFold(); setFollow(true);
 if (!st.sex) open('sStart'); else startGeo();
 if (st.target && marks[st.target]) drawMark(byId(st.target));
 window.__walk = {onOri, setHere, st, arrive: id => arrive(byId(id)), map, openDetail, setMode};
