@@ -676,12 +676,14 @@ function menu() {
     <button type="button" id="goCourse"><span>コースを選ぶ</span><span class="small">${course() ? esc(course().name) : '自由に歩いています'}</span></button>
     <button type="button" id="goDoki"><span>集めた土器</span><span class="small">${Math.min(total, 12)} / 12</span></button>
     <button type="button" id="goSex"><span>案内役を変える</span><span class="small">${st.sex === 'm' ? '男性' : '女性'}</span></button>
+    <button type="button" id="goTrack"><span>歩いた道の線を消す</span><span class="small">${track.length > 1 ? fmtM(alongIdx(track).slice(-1)[0]) : 'なし'}</span></button>
     <button type="button" id="goAbout"><span>遊び方と出典</span><span></span></button>
   </div>
   <p class="small" style="margin-top:auto;padding-top:24px;line-height:1.7">試作です。前の試作は <a href="../" style="color:#2E4A5F">こちら</a>。</p>`;
   open('sMenu');
   $('goCourse').onclick = courses; $('goDoki').onclick = doki; $('goAbout').onclick = about;
   $('goSex').onclick = () => { close('sMenu'); open('sStart'); };
+  $('goTrack').onclick = () => { if (track.length && confirm('地図の上の、歩いた道の線を消します。よろしいですか？')) { track = []; try { localStorage.removeItem(TKEY); } catch (e) {} const src = map.getSource('track'); if (src) src.setData(trackFC()); menu(); } };
   bindX();
 }
 const xBtn = () => `<button type="button" class="round" data-x aria-label="閉じる"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4 L14 14 M14 4 L4 14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>`;
