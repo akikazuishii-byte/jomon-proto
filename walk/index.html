@@ -25,7 +25,9 @@ button{font-family:inherit;color:inherit}
 .legend span{display:flex;align-items:center;gap:8px}
 body:not(.jomon) .legend{opacity:0;pointer-events:none}
 #locBtn{position:fixed;right:12px;z-index:5}
-#north{position:fixed;top:calc(env(safe-area-inset-top) + 70px);right:18px;z-index:5;width:36px;height:36px;border-radius:50%;background:rgba(251,248,241,.92);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;pointer-events:none}
+#north{position:fixed;top:calc(env(safe-area-inset-top) + 70px);right:18px;z-index:5;width:36px;height:36px;border-radius:50%;background:rgba(251,248,241,.92);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#north svg{transition:transform .1s linear}
+#north.tilt{border-color:#2E4A5F;box-shadow:0 0 0 2px rgba(46,74,95,.18)}
 #locBtn.on svg path{fill:#2E4A5F;stroke:#2E4A5F}
 .card{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;background:var(--card);border-radius:22px;border:1px solid var(--line);padding:10px 20px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 24px rgba(38,35,30,.08);max-width:520px;margin:0 auto}
 .card .handle{width:36px;height:4px;border-radius:2px;background:var(--line2);align-self:center;position:relative}
@@ -118,7 +120,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
   <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 </div>
 
-<div id="north" aria-label="上が北"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><text x="11" y="9" text-anchor="middle" font-size="9" font-weight="700" fill="#26231E" font-family="Zen Kaku Gothic New,sans-serif">北</text><path d="M11 11 L15 24 L11 21 L7 24 Z" fill="#2E4A5F"/></svg></div>
+<button type="button" id="north" aria-label="北を上にする"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><text x="11" y="9" text-anchor="middle" font-size="9" font-weight="700" fill="#26231E" font-family="Zen Kaku Gothic New,sans-serif">北</text><path d="M11 11 L15 24 L11 21 L7 24 Z" fill="#2E4A5F"/></svg></button>
 <div class="legend" id="legend">
   <button type="button" class="lh" id="legBtn" aria-expanded="true">地図の見方<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <span><span style="width:22px;height:10px;border-radius:2px;background:#B9CBD2;border:1px solid #9DB4BE"></span>6000年前の海</span>
@@ -418,7 +420,9 @@ function setHere(ll, center) {
 }
 const distLine = (p, L) => { let m = 1e9; const kx = 91000, ky = 111000; for (let i = 0; i < L.length - 1; i++) { const ax = (L[i][0] - p[0]) * kx, ay = (L[i][1] - p[1]) * ky, bx = (L[i + 1][0] - p[0]) * kx, by = (L[i + 1][1] - p[1]) * ky, dx = bx - ax, dy = by - ay; let t = -(ax * dx + ay * dy) / ((dx * dx + dy * dy) || 1); t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return L.length === 1 ? dist(p, L[0]) : m; };
 const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
-map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+function drawNorth() { const b = map.getBearing(); $('north').querySelector('svg').style.transform = `rotate(${-b}deg)`; $('north').classList.toggle('tilt', Math.abs(b) > 0.5); }
+map.on('rotate', drawNorth);
+$('north').onclick = () => map.easeTo({bearing: 0, duration: 400});
 let firstFix = true, watchId = null, follow = true;
 // 歩いた道
 const TKEY = 'jomon_walk_track_v1';
