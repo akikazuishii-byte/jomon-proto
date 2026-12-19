@@ -301,7 +301,7 @@ const map = new maplibregl.Map({
     },
     layers: [
       {id: 'bg', type: 'background', paint: {'background-color': '#ECE9E3'}},
-      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-opacity': 0.95, 'raster-opacity-transition': {duration: 500}}},
+      {id: 'pale', type: 'raster', source: 'pale', paint: {'raster-opacity': 0, 'raster-opacity-transition': {duration: 500}}},
       {id: 'relief', type: 'color-relief', source: 'dem', paint: {'color-relief-color': reliefJ, 'color-relief-opacity': 0, 'color-relief-opacity-transition': {duration: 700}}},
       {id: 'shade', type: 'hillshade', source: 'dem', paint: {'hillshade-exaggeration': 0, 'hillshade-exaggeration-transition': {duration: 700}, 'hillshade-shadow-color': '#6B6252', 'hillshade-highlight-color': 'rgba(255,255,255,0)', 'hillshade-accent-color': 'rgba(0,0,0,0)', 'hillshade-illumination-anchor': 'map'}},
       {id: 'road', type: 'line', source: 'roads', 'source-layer': 'RdCL', minzoom: 13,
@@ -311,6 +311,7 @@ const map = new maplibregl.Map({
     ]}
 });
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
+map.on('load', () => setTimeout(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }, 300));
 const AREA0 = {type: 'FeatureCollection', features: []};
 function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
