@@ -73,6 +73,11 @@ body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt),body.mid .mk.minor:not(.
 /* 全画面の板 */
 .topR{display:flex;gap:8px;pointer-events:auto}
 #routeP{display:none;max-height:46vh}
+#pickP{display:none}
+body.picking #card{display:none}
+body.picking #pickP{display:flex}
+body.routing #pickP{display:none}
+.btns2{display:flex;gap:8px}.btns2 .btn{flex:1}
 body.routing #card{display:none}
 body.routing #routeP{display:flex}
 #routeP .lst{overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
@@ -150,6 +155,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 
 <div class="card" id="card"></div>
 <div class="card" id="routeP" aria-label="道の途中"></div>
+<div class="card" id="pickP" aria-label="えらんだ場所"></div>
 <div id="pass" role="status" aria-live="polite"></div>
 <div id="devTag">開発用：地図をタップすると、そこへ歩いたことになります</div>
 
@@ -335,7 +341,7 @@ map.on('load', () => {
   ];
   for (const t of T) { const {src, ...tt} = t; map.addLayer({type: 'symbol', ...tt, source: src || S, layout: {...(t.layout || {}), visibility: st.mode === 'jomon' ? 'none' : 'visible'}}); NOW_LAYERS.push(t.id); }
 });
-map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); });
+map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); hidePick(); });
 const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
 function selSaka(id) { if (map.getLayer('saka-sel')) map.setFilter('saka-sel', ['==', ['get', 'id'], id || '']); }
 map.on('load', () => {
@@ -344,7 +350,7 @@ map.on('load', () => {
   map.addLayer({id: 'saka-line', type: 'line', source: 'saka', minzoom: 15.3, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(3.2, 6), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.3)', 1, 'rgba(46,74,95,0.95)']}});
   map.addLayer({id: 'saka-sel', type: 'line', source: 'saka', filter: ['==', ['get', 'id'], ''], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(6, 10), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.45)', 1, 'rgba(46,74,95,1)']}});
   map.addLayer({id: 'saka-hit', type: 'line', source: 'saka', minzoom: 15.3, paint: {'line-width': 22, 'line-opacity': 0}});
-  map.on('click', 'saka-hit', e => { const f = e.features && e.features[0]; if (!f) return; const sp = byId(f.properties.id); if (!sp) return; selSaka(sp.id); showArea(null); passBy(sp, true); });
+  map.on('click', 'saka-hit', e => { const f = e.features && e.features[0]; if (!f) return; const sp = byId(f.properties.id); if (!sp) return; selSaka(sp.id); showArea(null); showPick(sp); });
 });
 map.on('load', () => {
   map.addSource('area', {type: 'geojson', data: AREA0});
@@ -378,7 +384,7 @@ const marks = {};
 function mkEl(s) {
   const el = document.createElement('div'); el.className = 'mk' + (s.big ? ' big' : '') + (isFeat(s) ? ' feat' : '') + (s.type === '坂' ? ' saka' : s.type === '遺跡' && !isFeat(s) ? ' thin' : s.type === '神社' && s.j !== '縄' ? ' minor' : '');
   el.setAttribute('role', 'button'); el.setAttribute('aria-label', s.n); el.tabIndex = 0;
-  el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); showArea(s); });
+  el.addEventListener('click', e => { e.stopPropagation(); setTarget(s.id, true); showArea(s); showPick(s); });
   return el;
 }
 function drawMark(s) {
@@ -534,7 +540,7 @@ $('card').addEventListener('click', e => { if (e.target.classList.contains('hand
   c.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
     if (dy > 30 && !st.cardMin) { st.cardMin = true; save(); applyFold(); } else if (dy < -30 && st.cardMin) { st.cardMin = false; save(); applyFold(); } }, {passive: true}); }
 $('legBtn').onclick = () => { st.legMin = !st.legMin; save(); applyFold(); };
-function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = (document.body.classList.contains('routing') ? $('routeP') : $('card')).getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
+function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const bc = document.body.classList, h = (bc.contains('routing') ? $('routeP') : bc.contains('picking') ? $('pickP') : $('card')).getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
 addEventListener('resize', placeLoc);
 
 // ---- 着いた ----
@@ -745,7 +751,7 @@ async function doSearch() {
 }
 async function pickDest(r) {
   close('sSearch');
-  if (r.id) { setTarget(r.id, true); map.easeTo({center: r.ll, zoom: 16.5}); openDetail(r.id); return; }
+  if (r.id && !r.go) { setTarget(r.id, true); map.easeTo({center: r.ll, zoom: 16.5}); openDetail(r.id); return; }
   const from = here || map.getCenter().toArray();
   if (!destMk) { const el = document.createElement('div'); el.innerHTML = '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 33 C13 33 2 20 2 12 A11 11 0 0 1 24 12 C24 20 13 33 13 33 Z" fill="#26231E"/><circle cx="13" cy="12" r="4.2" fill="#F6F1E6"/></svg>'; destMk = new maplibregl.Marker({element: el, anchor: 'bottom'}); }
   destMk.setLngLat(r.ll).addTo(map);
@@ -785,6 +791,16 @@ function showRoute() {
   $('routeX').onclick = clearRoute;
   document.body.classList.add('routing'); placeLoc();
 }
+function showPick(s) {
+  const d = here ? dist(here, s.ll) : null;
+  const sub = s.type === '坂' ? '坂' + (s.y ? '（' + s.y + '）' : '') : s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
+  $('pickP').innerHTML = `<div class="handle"></div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div><p class="ttl" style="margin:0;font-size:20px">${esc(nm(s))}</p><p class="small" style="margin:4px 0 0">${esc(sub)}</p></div>${d != null ? `<span class="dist">${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d / 10) * 10 + 'm'}</span>` : ''}</div>
+  <div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button><button type="button" class="btn" id="pkGo">ここへ行く</button></div>`;
+  $('pkMore').onclick = () => openDetail(s.id);
+  $('pkGo').onclick = () => { hidePick(); pickDest({name: nm(s), ll: s.line ? s.line[s.line.length - 1] : s.ll, go: true}); };
+  document.body.classList.add('picking'); placeLoc();
+}
+function hidePick() { if (!document.body.classList.contains('picking')) return; document.body.classList.remove('picking'); placeLoc(); }
 function clearRoute() { route = null; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
 map.on('load', () => {
   map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
