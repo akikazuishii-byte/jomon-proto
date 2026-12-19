@@ -650,6 +650,7 @@ function openDetail(id) {
     const pick = st.toi[s.n];
     toi = `<div class="toi"><p class="small" style="margin:0;letter-spacing:.15em;color:#A3402A">あなたはどう思う？</p><h2 style="font-size:19px;line-height:1.55">${esc(s.toi.q)}</h2>
     ${s.toi.c.map((c, i) => `<button type="button" class="opt${pick === i ? ' on' : ''}" data-i="${i}"><span>${'アイウ'[i]}</span><span>${esc(c)}</span></button>`).join('')}
+    ${pick != null ? `<div id="toiRes" style="padding-top:12px;border-top:1px dashed #D6CDBB">${toiBars(s, pick)}</div>` : ''}
     ${pick != null ? `<div style="padding-top:12px;border-top:1px dashed #D6CDBB"><p class="small" style="margin:0 0 6px">研究でわかっていること</p><p style="margin:0;font-size:14px;line-height:1.85">${esc(s.toi.a)}</p></div>` : ''}</div>`;
   }
   const cr = course(); const ci = cr ? cr.ids.indexOf(s.id) : -1; const nx = ci >= 0 && ci < cr.ids.length - 1 ? byId(cr.ids[ci + 1]) : null;
@@ -665,7 +666,8 @@ function openDetail(id) {
   open('sDetail'); $('sDetail').scrollTop = 0;
   $('detX').onclick = () => close('sDetail');
   $('detGo').onclick = () => { close('sDetail'); if (nx) setTarget(nx.id, true); else if (st.target !== s.id) setTarget(s.id, true); };
-  $('detailIn').querySelectorAll('.opt').forEach(b => b.onclick = () => { st.toi[s.n] = +b.dataset.i; save(); const y = $('sDetail').scrollTop; openDetail(id); $('sDetail').scrollTop = y; });
+  $('detailIn').querySelectorAll('.opt').forEach(b => b.onclick = () => { const prev = st.toi[s.n]; st.toi[s.n] = +b.dataset.i; save(); toiLocal(s.n, prev, +b.dataset.i); const y = $('sDetail').scrollTop; openDetail(id); $('sDetail').scrollTop = y; toiFetch(s, true); });
+  if (s.toi && st.toi[s.n] != null && !toiC[s.n]) toiFetch(s, false);
 }
 
 // ---- メニュー ----
@@ -894,6 +896,27 @@ function addStop(s, at) {
   let pos = bestInsert(stopOf(s).ll);
   if (at != null && route) { const cum = alongIdx(route.line); const atOf = p => { let b = 1e9, a = 0; route.line.forEach((q, i) => { const d = dist(p.ll, q); if (d < b) { b = d; a = cum[i]; } }); return a; }; pos = stops.findIndex(p => atOf(p) > at); if (pos < 0) pos = stops.length - 1; }
   stops.splice(pos, 0, stopOf(s)); computeRoute(false);
+}
+// ---- あなたはどう思う？ みんなの答え（Googleスプレッドシート＋Apps Script） ----
+const VOTE_URL = '';
+const toiC = {};
+if (!st.uid) { st.uid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); save(); }
+function toiLocal(q, prev, now) { const c = toiC[q]; if (!c) return; if (prev != null && c[prev] > 0) c[prev]--; c[now] = (c[now] || 0) + 1; }
+function toiBars(s, pick) {
+  const c = toiC[s.n];
+  if (!VOTE_URL) return '<p class="small" style="margin:0">みんなの答えの割合は、集計の準備ができたら見られるようになります。</p>';
+  if (!c) return '<p class="small" style="margin:0">みんなの答えを集計しています…</p>';
+  const n = s.toi.c.reduce((a, _, i) => a + (c[i] || 0), 0) || 1;
+  return `<p class="small" style="margin:0 0 8px">みんなの答え（${n}人）</p>` + s.toi.c.map((t, i) => { const v = c[i] || 0, pc = Math.round(v / n * 100);
+    return `<div style="margin:0 0 8px"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>${'アイウ'[i]}${i === pick ? '（あなた）' : ''}</span><span>${pc}%</span></div><div style="height:8px;border-radius:4px;background:#EAE3D5;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${pc}%;background:${i === pick ? '#2E4A5F' : '#B8B2A7'};transition:width .5s"></i></div></div>`; }).join('');
+}
+async function toiFetch(s, vote) {
+  if (!VOTE_URL) return;
+  const pick = st.toi[s.n];
+  try {
+    const j = await fetch(`${VOTE_URL}?a=${vote ? 'vote' : 'get'}&q=${encodeURIComponent(s.n)}&c=${pick}&u=${st.uid}`).then(r => r.json());
+    if (j && j.counts) { toiC[s.n] = j.counts; const el = $('toiRes'); if (el && $('sDetail').classList.contains('open')) el.innerHTML = toiBars(s, st.toi[s.n]); }
+  } catch (e) { const el = $('toiRes'); if (el && !toiC[s.n]) el.innerHTML = '<p class="small" style="margin:0">いまは、みんなの答えを読みこめませんでした。</p>'; }
 }
 function showPick(s) {
   const d = here ? dist(here, s.ll) : null;
