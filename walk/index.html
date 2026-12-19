@@ -84,6 +84,9 @@ body.routing.picking #routeP{display:none}
 .ri.st{cursor:default}.ri .no{width:24px;height:24px;flex:none;border-radius:12px;background:#26231E;color:#F6F1E6;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .sbtn{width:34px;height:34px;flex:none;border-radius:17px;border:1px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .ri .sp{width:34px;flex:none}
+.grip{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+#stList .ri.st{transition:transform .15s ease;background:var(--card);position:relative}
+#stList .ri.st.drag{transition:none;z-index:2;box-shadow:0 6px 18px rgba(38,35,30,.18);border-radius:12px}
 .nmb{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;flex:1;font-size:15px}
 body.routing #card{display:none}
 body.routing #routeP{display:flex}
@@ -833,7 +836,8 @@ function showRoute() {
   <p class="small" style="margin:0">歩いて約${Math.max(1, Math.round(total / 75))}分${done.length ? `・${done.length}か所 寄った` : ''}</p>${longer}
   <div class="lst">
   <p class="small" style="margin:8px 0 2px">行く順番</p>
-  ${stops.map((p, i) => `<div class="ri st"><span class="no">${i === stops.length - 1 ? '着' : i + 1}</span><span class="nm">${esc(p.name)}</span>${i > 0 ? sb('up', '順番を上げる', i, 'M4 10 L8 6 L12 10') : '<i class="sp"></i>'}${i < stops.length - 1 ? sb('dn', '順番を下げる', i, 'M4 6 L8 10 L12 6') : '<i class="sp"></i>'}${sb('rm', '外す', i, 'M4 4 L12 12 M12 4 L4 12')}</div>`).join('')}
+  <div id="stList">${stops.map((p, i) => `<div class="ri st" data-i="${i}"><span class="grip" data-i="${i}" aria-label="ドラッグして順番を変える" role="button" tabindex="0"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5 H13 M3 8 H13 M3 11 H13" stroke="#5E574C" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="no">${i === stops.length - 1 ? '着' : i + 1}</span><span class="nm">${esc(p.name)}</span>${sb('rm', '外す', i, 'M4 4 L12 12 M12 4 L4 12')}</div>`).join('')}</div>
+  ${stops.length > 1 ? '<p class="small" style="margin:4px 0 0">左の ≡ をつかんで上下に動かすと、順番を入れかえられます。</p>' : ''}
   ${stops.length > 2 ? '<button type="button" class="btn sec" id="reord" style="margin-top:8px;padding:8px">近い順に並べ直す</button>' : ''}
   <p class="small" style="margin:12px 0 2px">道の途中に ${near.length}か所${near.length ? '（＋で経由地に足す）' : ''}</p>
   ${near.length ? near.map((x, i) => `<div class="ri"><span class="ic">${icon(x.s)}</span><button type="button" class="nm nmb" data-n="${i}">${esc(nm(x.s))}${isFeat(x.s) ? ' <span style="color:#A3402A;font-size:11px">●</span>' : ''}</button><span class="dd">${fmtM(x.at)}先</span><button type="button" class="sbtn add" data-n="${i}" aria-label="経由地に足す"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 V13 M3 8 H13" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`).join('') : '<p class="small">この道の近くには、縄文の遺跡や坂はありません。</p>'}
@@ -842,8 +846,7 @@ function showRoute() {
   const P = $('routeP');
   P.querySelectorAll('.nmb').forEach(b => b.onclick = () => { const s = near[+b.dataset.n].s; if (s.line) selSaka(s.id); showArea(s); openDetail(s.id); });
   P.querySelectorAll('.add').forEach(b => b.onclick = () => addStop(near[+b.dataset.n].s, near[+b.dataset.n].at));
-  P.querySelectorAll('.up').forEach(b => b.onclick = () => { const i = +b.dataset.i; [stops[i - 1], stops[i]] = [stops[i], stops[i - 1]]; computeRoute(false); });
-  P.querySelectorAll('.dn').forEach(b => b.onclick = () => { const i = +b.dataset.i; [stops[i + 1], stops[i]] = [stops[i], stops[i + 1]]; computeRoute(false); });
+  P.querySelectorAll('.grip').forEach(g => g.addEventListener('pointerdown', dragStop));
   P.querySelectorAll('.rm').forEach(b => b.onclick = () => { stops.splice(+b.dataset.i, 1); computeRoute(false); });
   $('routeX').onclick = clearRoute;
   if ($('reord')) $('reord').onclick = reorderNear;
@@ -852,6 +855,25 @@ function showRoute() {
 }
 const stopOf = s => ({name: nm(s), ll: s.line ? s.line[s.line.length - 1] : s.ll, id: s.id});
 let done = [];
+function dragStop(e) {
+  if (stops.length < 2) return;
+  e.preventDefault();
+  const g = e.currentTarget, from = +g.dataset.i, rows = [...document.querySelectorAll('#stList .ri.st')], row = rows[from];
+  const y0 = e.clientY, hs = rows.map(r => r.getBoundingClientRect()), h = hs[from].height;
+  let to = from;
+  g.setPointerCapture(e.pointerId); row.classList.add('drag');
+  const move = ev => {
+    const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+    const cy = hs[from].top + h / 2 + dy; to = hs.findIndex(r => cy < r.top + r.height / 2); if (to < 0) to = rows.length - 1;
+    rows.forEach((r, i) => { if (i === from) return; let sh = 0; if (from < to && i > from && i <= to) sh = -h; if (from > to && i < from && i >= to) sh = h; r.style.transform = sh ? `translateY(${sh}px)` : ''; });
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    rows.forEach(r => { r.style.transform = ''; }); row.classList.remove('drag');
+    if (to !== from) { const p = stops.splice(from, 1)[0]; stops.splice(to, 0, p); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} computeRoute(false); }
+  };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+}
 function reorderNear() {
   const dest = stops[stops.length - 1], rest = stops.slice(0, -1), out = [];
   let cur = here || map.getCenter().toArray();
