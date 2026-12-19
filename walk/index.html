@@ -71,6 +71,17 @@ body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt),body.mid .mk.minor:not(.
 .fan.has .beam{opacity:1}
 @media (prefers-reduced-motion:reduce){.fan .beam{transition:opacity .4s}}
 /* 全画面の板 */
+.topR{display:flex;gap:8px;pointer-events:auto}
+#routeP{display:none;max-height:46vh}
+body.routing #card{display:none}
+body.routing #routeP{display:flex}
+#routeP .lst{overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+.ri{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;color:inherit}
+.ri .ic{width:26px;flex:none;display:flex;justify-content:center}
+.ri .nm{flex:1;font-size:15px}
+.ri .dd{font-size:12px;color:var(--sumi2);white-space:nowrap}
+.sres{display:flex;flex-direction:column;margin-top:12px}
+#q{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:#fff;color:var(--sumi)}
 .sheet{position:fixed;inset:0;z-index:20;background:var(--kinari);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
 .sheet.open{display:block}
 .inner{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 30px);min-height:100%;display:flex;flex-direction:column}
@@ -117,7 +128,8 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
     <button type="button" id="mNow" class="now">いま</button>
     <button type="button" id="mJomon" class="jomon">6000年前</button>
   </div>
-  <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <div class="topR"><button type="button" class="round" id="searchBtn" aria-label="場所をさがす"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="#26231E" stroke-width="1.6"/><path d="M12.6 12.6 L17 17" stroke="#26231E" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <button type="button" class="round" id="menuBtn" aria-label="メニュー"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
 </div>
 
 <div class="legend" id="legend">
@@ -137,6 +149,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 </svg></button>
 
 <div class="card" id="card"></div>
+<div class="card" id="routeP" aria-label="道の途中"></div>
 <div id="pass" role="status" aria-live="polite"></div>
 <div id="devTag">開発用：地図をタップすると、そこへ歩いたことになります</div>
 
@@ -174,6 +187,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <!-- くわしく -->
 <section class="sheet" id="sDetail" aria-label="くわしく"><div class="inner" id="detailIn"></div></section>
 <!-- メニュー・コース・土器・遊び方 -->
+<section class="sheet" id="sSearch" aria-label="場所をさがす"><div class="inner" id="searchIn"></div></section>
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
@@ -520,7 +534,7 @@ $('card').addEventListener('click', e => { if (e.target.classList.contains('hand
   c.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
     if (dy > 30 && !st.cardMin) { st.cardMin = true; save(); applyFold(); } else if (dy < -30 && st.cardMin) { st.cardMin = false; save(); applyFold(); } }, {passive: true}); }
 $('legBtn').onclick = () => { st.legMin = !st.legMin; save(); applyFold(); };
-function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = $('card').getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
+function placeLoc() { $('card').classList.toggle('min', !!st.cardMin); requestAnimationFrame(() => { const h = (document.body.classList.contains('routing') ? $('routeP') : $('card')).getBoundingClientRect(); $('locBtn').style.bottom = (innerHeight - h.top + 12) + 'px'; map.setPadding({top: 70, bottom: Math.max(0, innerHeight - h.top), left: 0, right: 0}); }); }
 addEventListener('resize', placeLoc);
 
 // ---- 着いた ----
@@ -695,6 +709,88 @@ function about() {
   $('reset').onclick = () => { if (confirm('歩いた記録と集めたかけら、歩いた道の線を消します。よろしいですか？')) { localStorage.removeItem(KEY); try { localStorage.removeItem(TKEY); } catch (e) {} location.reload(); } };
 }
 $('menuBtn').onclick = menu;
+
+// ---- 場所をさがす・道の途中の遺跡 ----
+let destMk = null, route = null;
+function searchUI() {
+  $('searchIn').innerHTML = `<div class="head">${xBtn()}<span></span></div>
+  <h2 style="font-family:var(--mincho);margin:8px 0 6px">場所をさがす</h2>
+  <p class="small" style="margin:0 0 12px">行き先を決めると、歩く道と、その途中にある遺跡・神社・坂を出します。</p>
+  <input id="q" type="search" enterkeyhint="search" placeholder="駅、住所、建物の名前、遺跡の名前" autocomplete="off">
+  <div class="sres" id="sres"></div>
+  <p class="src" style="margin-top:18px">場所の検索：国土地理院「地名検索」、Photon（OpenStreetMap）。歩く道：FOSSGIS（OpenStreetMap）。</p>`;
+  $('searchIn').querySelector('[data-x]').onclick = () => close('sSearch');
+  let t = null; $('q').oninput = () => { clearTimeout(t); t = setTimeout(doSearch, 350); };
+  $('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(t); doSearch(); } };
+  open('sSearch'); setTimeout(() => $('q').focus(), 50);
+}
+$('searchBtn').onclick = searchUI;
+const kata = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+async function doSearch() {
+  const q = $('q').value.trim(), box = $('sres'); if (!q) { box.innerHTML = ''; return; }
+  const own = D.spots.filter(s => (s.n + (s.y || '')).includes(q) || kata(s.y || '').includes(kata(q))).slice(0, 6).map(s => ({name: nm(s), sub: s.type, ll: s.ll, id: s.id}));
+  const render = list => { box.innerHTML = list.length ? list.map((r, i) => `<button type="button" class="ri" data-i="${i}"><span class="nm">${esc(r.name)}</span><span class="dd">${esc(r.sub || '')}</span></button>`).join('') : '<p class="small">見つかりませんでした。</p>';
+    box.querySelectorAll('.ri').forEach(b => b.onclick = () => pickDest(list[+b.dataset.i])); };
+  render(own);
+  const out = [...own];
+  try {
+    const [g, p] = await Promise.all([
+      fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => []),
+      fetch('https://photon.komoot.io/api/?limit=8&lang=default&lat=35.72&lon=139.75&bbox=139.60,35.60,139.90,35.82&q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => ({features: []}))]);
+    if ($('q').value.trim() !== q) return;
+    for (const f of (p.features || [])) { const pr = f.properties || {}; out.push({name: pr.name || pr.street || q, sub: [pr.district, pr.city].filter(Boolean).join(' '), ll: f.geometry.coordinates}); }
+    for (const f of (g || []).slice(0, 6)) out.push({name: f.properties.title, sub: '住所', ll: f.geometry.coordinates});
+  } catch (e) {}
+  const seen = new Set(); render(out.filter(r => { const k = r.name + Math.round(r.ll[0] * 1e3) + Math.round(r.ll[1] * 1e3); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 14));
+}
+async function pickDest(r) {
+  close('sSearch');
+  if (r.id) { setTarget(r.id, true); map.easeTo({center: r.ll, zoom: 16.5}); openDetail(r.id); return; }
+  const from = here || map.getCenter().toArray();
+  if (!destMk) { const el = document.createElement('div'); el.innerHTML = '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 33 C13 33 2 20 2 12 A11 11 0 0 1 24 12 C24 20 13 33 13 33 Z" fill="#26231E"/><circle cx="13" cy="12" r="4.2" fill="#F6F1E6"/></svg>'; destMk = new maplibregl.Marker({element: el, anchor: 'bottom'}); }
+  destMk.setLngLat(r.ll).addTo(map);
+  let line = [from, r.ll];
+  try {
+    const j = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from[0]},${from[1]};${r.ll[0]},${r.ll[1]}?overview=full&geometries=geojson`).then(x => x.json());
+    if (j.routes && j.routes[0]) line = j.routes[0].geometry.coordinates;
+  } catch (e) {}
+  route = {name: r.name, line};
+  map.getSource('route') && map.getSource('route').setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: line}});
+  const b = line.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(line[0], line[0]));
+  touching = false; lastTouch = Date.now() + 25000; // 道を見ているあいだは30秒ほど現在地に戻さない
+  map.fitBounds(b, {padding: {top: 90, bottom: innerHeight * 0.42, left: 40, right: 40}, duration: 700});
+  showRoute();
+}
+function alongIdx(L) { const cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + dist(L[i - 1], L[i])); return cum; }
+function showRoute() {
+  const L = route.line, cum = alongIdx(L), total = cum[cum.length - 1];
+  const near = [];
+  for (const s of D.spots) {
+    if (s.type === '神社' && s.j !== '縄') continue;
+    if (s.type === '遺跡' && !/縄/.test(s.e)) continue;
+    let best = 1e9, at = 0;
+    const pts = s.line || [s.ll];
+    for (const p of pts) for (let i = 0; i < L.length; i++) { const d = dist(p, L[i]); if (d < best) { best = d; at = cum[i]; } }
+    const lim = s.type === '坂' ? 60 : 150;
+    if (best <= lim) near.push({s, at, off: best});
+  }
+  near.sort((a, b) => a.at - b.at);
+  const icon = s => s.type === '坂' ? ICON.saka(false) : s.type === '神社' ? ICON.jinja(false) : s.shell ? ICON.shell(false) : ICON.site(false);
+  $('routeP').innerHTML = `<span class="handle"></span>
+  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div><p class="small" style="margin:0">行き先</p><p class="ttl" style="margin:2px 0 0;font-size:19px">${esc(route.name)}</p></div><span class="dist">${total >= 1000 ? (total / 1000).toFixed(1) + 'km' : Math.round(total / 10) * 10 + 'm'}</span></div>
+  <p class="small" style="margin:0">歩いて約${Math.max(1, Math.round(total / 75))}分・道の途中に ${near.length}か所</p>
+  <div class="lst">${near.length ? near.map((x, i) => `<button type="button" class="ri" data-i="${i}"><span class="ic">${icon(x.s)}</span><span class="nm">${esc(nm(x.s))}${isFeat(x.s) ? ' <span style="color:#A3402A;font-size:11px">●</span>' : ''}</span><span class="dd">${x.at >= 1000 ? (x.at / 1000).toFixed(1) + 'km' : Math.round(x.at / 10) * 10 + 'm'}先</span></button>`).join('') : '<p class="small">この道の近くには、縄文の遺跡や坂はありません。</p>'}</div>
+  <button type="button" class="btn sec" id="routeX">道を消す</button>`;
+  $('routeP').querySelectorAll('.ri').forEach(b => b.onclick = () => { const s = near[+b.dataset.i].s; if (s.line) selSaka(s.id); showArea(s); openDetail(s.id); });
+  $('routeX').onclick = clearRoute;
+  document.body.classList.add('routing'); placeLoc();
+}
+function clearRoute() { route = null; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
+map.on('load', () => {
+  map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9}});
+  map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#26231E', 'line-width': 4, 'line-opacity': 0.8}});
+});
 
 // ---- 板の開け閉め ----
 function open(id) { $(id).classList.add('open'); }
