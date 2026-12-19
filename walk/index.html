@@ -864,7 +864,7 @@ function dragStop(e) {
   g.setPointerCapture(e.pointerId); row.classList.add('drag');
   const move = ev => {
     const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
-    const cy = hs[from].top + h / 2 + dy; to = hs.findIndex(r => cy < r.top + r.height / 2); if (to < 0) to = rows.length - 1;
+    const cy = hs[from].top + h / 2 + dy; to = hs.filter((r, i) => i !== from && r.top + r.height / 2 < cy).length;
     rows.forEach((r, i) => { if (i === from) return; let sh = 0; if (from < to && i > from && i <= to) sh = -h; if (from > to && i < from && i >= to) sh = h; r.style.transform = sh ? `translateY(${sh}px)` : ''; });
   };
   const up = () => {
