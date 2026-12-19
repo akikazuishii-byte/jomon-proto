@@ -310,15 +310,17 @@ const map = new maplibregl.Map({
         paint: {'line-color': '#FFFFFF', 'line-opacity': 0, 'line-opacity-transition': {duration: 700}, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.6, 16, 3, 18, 9]}}
     ]}
 });
+// 地図の土台（スタイル）ができたら実行。タイルの読み込みを待たない
+const onStyle = fn => { if (map.isStyleLoaded()) fn(); else map.once('style.load', fn); };
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
-map.on('load', () => setTimeout(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }, 300));
+onStyle(() => setTimeout(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }, 300));
 const AREA0 = {type: 'FeatureCollection', features: []};
 function showArea(s) {
   const src = map.getSource('area'); if (!src) return;
   src.setData(s && s.area ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[...s.area, s.area[0]]]}}]} : AREA0);
 }
 const NOW_LAYERS = [];
-map.on('load', () => {
+onStyle(() => {
   map.addSource('ofm', {type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'});
   const S = 'ofm', cls = ['get', 'class'];
   const wz = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 13, a, 18, b];
@@ -349,7 +351,7 @@ map.on('load', () => {
 map.on('click', e => { if (map.getLayer('saka-hit') && map.queryRenderedFeatures(e.point, {layers: ['saka-hit']}).length) return; showArea(null); selSaka(null); hidePick(); });
 const SAKA_FC = {type: 'FeatureCollection', features: D.spots.filter(s => s.type === '坂' && s.line).map(s => ({type: 'Feature', properties: {id: s.id}, geometry: {type: 'LineString', coordinates: s.line}}))};
 function selSaka(id) { if (map.getLayer('saka-sel')) map.setFilter('saka-sel', ['==', ['get', 'id'], id || '']); }
-map.on('load', () => {
+onStyle(() => {
   map.addSource('saka', {type: 'geojson', data: SAKA_FC, lineMetrics: true});
   const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 15.3, a, 17.5, b];
   map.addLayer({id: 'saka-line', type: 'line', source: 'saka', minzoom: 15.3, layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': w(3.2, 6), 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(46,74,95,0.3)', 1, 'rgba(46,74,95,0.95)']}});
@@ -357,12 +359,12 @@ map.on('load', () => {
   map.addLayer({id: 'saka-hit', type: 'line', source: 'saka', minzoom: 15.3, paint: {'line-width': 22, 'line-opacity': 0}});
   map.on('click', 'saka-hit', e => { const f = e.features && e.features[0]; if (!f) return; const sp = byId(f.properties.id); if (!sp) return; selSaka(sp.id); showArea(null); showPick(sp); });
 });
-map.on('load', () => {
+onStyle(() => {
   map.addSource('area', {type: 'geojson', data: AREA0});
   map.addLayer({id: 'area-fill', type: 'fill', source: 'area', paint: {'fill-color': '#2E4A5F', 'fill-opacity': 0.1}});
   map.addLayer({id: 'area-line', type: 'line', source: 'area', paint: {'line-color': '#2E4A5F', 'line-opacity': 0.75, 'line-width': 1.6}});
 });
-map.on('load', () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
+onStyle(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
 
 function setMode(m) {
   st.mode = m; save();
@@ -378,7 +380,7 @@ function setMode(m) {
     map.setPaintProperty('shade', 'hillshade-exaggeration', j ? 0.45 : 0);
     map.setPaintProperty('bg', 'background-color', j ? '#F6F1E6' : '#F5F3EF');
   };
-  if (map.isStyleLoaded()) go(); else map.once('load', go);
+  onStyle(go);
   renderCard();
 }
 $('mNow').onclick = () => setMode('now');
@@ -467,7 +469,7 @@ function addTrack(ll, acc) {
   try { localStorage.setItem(TKEY, JSON.stringify(track)); } catch (e) {}
   const src = map.getSource('track'); if (src) src.setData(trackFC());
 }
-map.on('load', () => {
+onStyle(() => {
   map.addSource('track', {type: 'geojson', data: trackFC()});
   map.addLayer({id: 'track', type: 'line', source: 'track', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#26231E', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 18, 4], 'line-dasharray': [0.1, 1.8]}});
 });
@@ -846,7 +848,7 @@ function showPick(s) {
 }
 function hidePick() { if (!document.body.classList.contains('picking')) return; document.body.classList.remove('picking'); placeLoc(); }
 function clearRoute() { route = null; stops = []; stopMks.forEach(m => m.remove()); stopMks = []; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
-map.on('load', () => {
+onStyle(() => {
   map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9}});
   map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#26231E', 'line-width': 4, 'line-opacity': 0.8}});
