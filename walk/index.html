@@ -73,6 +73,9 @@ body.mid .mk.thin:not(.tgt),body.mid .mk.saka:not(.tgt),body.mid .mk.minor:not(.
 /* 全画面の板 */
 .topR{display:flex;gap:8px;pointer-events:auto}
 #routeP{display:none;max-height:46vh}
+#routeP.busy .lst,#routeP.busy .btn{opacity:.45;pointer-events:none}
+#routeP.min > :not(.handle):not(.hd){display:none}
+#routeP.min{gap:4px;padding-bottom:12px}
 #pickP{display:none}
 body.picking #card{display:none}
 body.picking #pickP{display:flex}
@@ -201,7 +204,7 @@ body.jomon .maplibregl-ctrl-bottom-left{top:calc(env(safe-area-inset-top) + 140p
 <section class="sheet" id="sMenu" aria-label="メニュー"><div class="inner" id="menuIn"></div></section>
 
 <script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
-<script src="./data.js?v=20261219d"></script>
+<script src="./data.js?v=20261219e"></script>
 <script>
 (() => {
 const D = window.JDATA, $ = id => document.getElementById(id);
@@ -448,7 +451,7 @@ function setHere(ll, center) {
   meMk.getElement().innerHTML = jj(st.sex || 'f', 46);
   meMk.setLngLat(ll);
   if (center) map.easeTo({center: ll, duration: 600});
-  checkArrive(); renderCard();
+  checkArrive(); renderCard(); checkStops();
 }
 const distLine = (p, L) => { let m = 1e9; const kx = 91000, ky = 111000; for (let i = 0; i < L.length - 1; i++) { const ax = (L[i][0] - p[0]) * kx, ay = (L[i][1] - p[1]) * ky, bx = (L[i + 1][0] - p[0]) * kx, by = (L[i + 1][1] - p[1]) * ky, dx = bx - ax, dy = by - ay; let t = -(ax * dx + ay * dy) / ((dx * dx + dy * dy) || 1); t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return L.length === 1 ? dist(p, L[0]) : m; };
 const dist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -741,7 +744,7 @@ $('searchBtn').onclick = searchUI;
 const kata = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
 async function doSearch() {
   const q = $('q').value.trim(), box = $('sres'); if (!q) { box.innerHTML = ''; return; }
-  const own = D.spots.filter(s => (s.n + (s.y || '')).includes(q) || kata(s.y || '').includes(kata(q))).slice(0, 6).map(s => ({name: nm(s), sub: s.type, ll: s.ll, id: s.id}));
+  const own = D.spots.filter(s => (s.n + (s.y || '') + (s.kana || '')).includes(q) || kata((s.y || '') + (s.kana || '')).includes(kata(q))).slice(0, 6).map(s => ({name: nm(s), sub: s.type, ll: s.ll, id: s.id}));
   const render = list => { box.innerHTML = list.length ? list.map((r, i) => `<button type="button" class="ri" data-i="${i}"><span class="nm">${esc(r.name)}</span><span class="dd">${esc(r.sub || '')}</span></button>`).join('') : '<p class="small">見つかりませんでした。</p>';
     box.querySelectorAll('.ri').forEach(b => b.onclick = () => pickDest(list[+b.dataset.i])); };
   render(own);
@@ -751,8 +754,8 @@ async function doSearch() {
       fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => []),
       fetch('https://photon.komoot.io/api/?limit=8&lang=default&lat=35.72&lon=139.75&bbox=139.60,35.60,139.90,35.82&q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => ({features: []}))]);
     if ($('q').value.trim() !== q) return;
-    for (const f of (p.features || [])) { const pr = f.properties || {}; out.push({name: pr.name || pr.street || q, sub: [pr.district, pr.city].filter(Boolean).join(' '), ll: f.geometry.coordinates}); }
-    for (const f of (g || []).slice(0, 6)) out.push({name: f.properties.title, sub: '住所', ll: f.geometry.coordinates});
+    for (const f of (p.features || [])) { const pr = f.properties || {}; out.push({name: pr.name || pr.street || q, sub: [...new Set([pr.district, pr.city].filter(Boolean))].join(' '), ll: f.geometry.coordinates}); }
+    for (const f of (g || []).filter(f => /^東京都/.test(f.properties.title)).slice(0, 6)) out.push({name: f.properties.title, sub: '住所', ll: f.geometry.coordinates});
   } catch (e) {}
   const seen = new Set(); render(out.filter(r => { const k = r.name + Math.round(r.ll[0] * 1e3) + Math.round(r.ll[1] * 1e3); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 14));
 }
@@ -766,6 +769,7 @@ let stops = [], stopMks = [];
 const fmtM = m => m >= 1000 ? (m / 1000).toFixed(1) + 'km' : Math.round(m / 10) * 10 + 'm';
 function drawStops() {
   stopMks.forEach(m => m.remove()); stopMks = [];
+  done.forEach(p => { const el = document.createElement('div'); el.innerHTML = '<div style="width:18px;height:18px;border-radius:9px;background:#B8B2A7;border:2px solid #F6F1E6;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">✓</div>'; stopMks.push(new maplibregl.Marker({element: el}).setLngLat(p.ll).addTo(map)); });
   stops.forEach((p, i) => {
     const last = i === stops.length - 1, el = document.createElement('div');
     el.innerHTML = last ? '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 33 C13 33 2 20 2 12 A11 11 0 0 1 24 12 C24 20 13 33 13 33 Z" fill="#26231E"/><circle cx="13" cy="12" r="4.2" fill="#F6F1E6"/></svg>'
@@ -773,15 +777,21 @@ function drawStops() {
     stopMks.push(new maplibregl.Marker({element: el, anchor: last ? 'bottom' : 'center'}).setLngLat(p.ll).addTo(map));
   });
 }
+let routeSeq = 0, prevTotal = null;
 async function computeRoute(fit) {
   if (!stops.length) { clearRoute(); return; }
+  const seq = ++routeSeq; prevTotal = route ? route.total : null;
+  $('routeP').classList.add('busy');
+  const hd = $('routeP').querySelector('.hd .ttl'); if (hd) hd.textContent = '道を計算しています…';
   const from = here || map.getCenter().toArray(), pts = [from, ...stops.map(p => p.ll)];
   let line = pts;
   try {
     const j = await fetch('https://routing.openstreetmap.de/routed-foot/route/v1/foot/' + pts.map(p => p[0] + ',' + p[1]).join(';') + '?overview=full&geometries=geojson').then(x => x.json());
     if (j.routes && j.routes[0]) line = j.routes[0].geometry.coordinates;
   } catch (e) {}
-  route = {name: stops[stops.length - 1].name, line};
+  if (seq !== routeSeq) return;
+  $('routeP').classList.remove('busy');
+  route = {name: stops[stops.length - 1].name, line, total: alongIdx(line).slice(-1)[0]};
   map.getSource('route') && map.getSource('route').setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: line}});
   drawStops();
   if (fit) {
@@ -791,6 +801,16 @@ async function computeRoute(fit) {
   }
   showRoute();
 }
+function checkStops() {
+  if (!route || !stops.length || !here) return;
+  const p = stops[0];
+  if (dist(here, p.ll) > 40) return;
+  done.push(stops.shift());
+  if (!stops.length) { clearRoute(); toast('目的地に着きました：' + p.name); return; }
+  toast(p.name + ' に寄りました。次は ' + stops[0].name);
+  computeRoute(false);
+}
+function toast(msg) { const el = $('pass'); el.innerHTML = `<div><b>${esc(msg)}</b></div>`; el.onclick = () => el.classList.remove('on'); el.classList.add('on'); clearTimeout(passTimer); passTimer = setTimeout(() => el.classList.remove('on'), 6000); }
 function alongIdx(L) { const cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + dist(L[i - 1], L[i])); return cum; }
 function showRoute() {
   const L = route.line, cum = alongIdx(L), total = cum[cum.length - 1];
@@ -807,12 +827,14 @@ function showRoute() {
   near.sort((a, b) => a.at - b.at);
   const icon = s => s.type === '坂' ? ICON.saka(false) : s.type === '神社' ? ICON.jinja(false) : s.shell ? ICON.shell(false) : ICON.site(false);
   const sb = (cls, label, i, path) => `<button type="button" class="sbtn ${cls}" data-i="${i}" aria-label="${label}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}" fill="none" stroke="#26231E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const longer = prevTotal && total > prevTotal * 1.3 && total - prevTotal > 300 ? `<p class="small" style="margin:0;color:#A3402A">さっきより ${fmtM(total - prevTotal)} 長くなりました</p>` : '';
   $('routeP').innerHTML = `<span class="handle"></span>
-  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><p class="ttl" style="margin:0;font-size:18px">${stops.length > 1 ? '寄り道して ' : ''}${esc(route.name)}へ</p><span class="dist">${fmtM(total)}</span></div>
-  <p class="small" style="margin:0">歩いて約${Math.max(1, Math.round(total / 75))}分</p>
+  <div class="hd" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><p class="ttl" style="margin:0;font-size:18px">${stops.length > 1 ? '寄り道して ' : ''}${esc(route.name)}へ</p><span class="dist">${fmtM(total)}</span></div>
+  <p class="small" style="margin:0">歩いて約${Math.max(1, Math.round(total / 75))}分${done.length ? `・${done.length}か所 寄った` : ''}</p>${longer}
   <div class="lst">
   <p class="small" style="margin:8px 0 2px">行く順番</p>
   ${stops.map((p, i) => `<div class="ri st"><span class="no">${i === stops.length - 1 ? '着' : i + 1}</span><span class="nm">${esc(p.name)}</span>${i > 0 ? sb('up', '順番を上げる', i, 'M4 10 L8 6 L12 10') : '<i class="sp"></i>'}${i < stops.length - 1 ? sb('dn', '順番を下げる', i, 'M4 6 L8 10 L12 6') : '<i class="sp"></i>'}${sb('rm', '外す', i, 'M4 4 L12 12 M12 4 L4 12')}</div>`).join('')}
+  ${stops.length > 2 ? '<button type="button" class="btn sec" id="reord" style="margin-top:8px;padding:8px">近い順に並べ直す</button>' : ''}
   <p class="small" style="margin:12px 0 2px">道の途中に ${near.length}か所${near.length ? '（＋で経由地に足す）' : ''}</p>
   ${near.length ? near.map((x, i) => `<div class="ri"><span class="ic">${icon(x.s)}</span><button type="button" class="nm nmb" data-n="${i}">${esc(nm(x.s))}${isFeat(x.s) ? ' <span style="color:#A3402A;font-size:11px">●</span>' : ''}</button><span class="dd">${fmtM(x.at)}先</span><button type="button" class="sbtn add" data-n="${i}" aria-label="経由地に足す"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 V13 M3 8 H13" stroke="#26231E" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`).join('') : '<p class="small">この道の近くには、縄文の遺跡や坂はありません。</p>'}
   </div>
@@ -824,13 +846,28 @@ function showRoute() {
   P.querySelectorAll('.dn').forEach(b => b.onclick = () => { const i = +b.dataset.i; [stops[i + 1], stops[i]] = [stops[i], stops[i + 1]]; computeRoute(false); });
   P.querySelectorAll('.rm').forEach(b => b.onclick = () => { stops.splice(+b.dataset.i, 1); computeRoute(false); });
   $('routeX').onclick = clearRoute;
+  if ($('reord')) $('reord').onclick = reorderNear;
+  P.querySelector('.handle').onclick = () => { P.classList.toggle('min'); placeLoc(); };
   document.body.classList.add('routing'); placeLoc();
 }
 const stopOf = s => ({name: nm(s), ll: s.line ? s.line[s.line.length - 1] : s.ll, id: s.id});
+let done = [];
+function reorderNear() {
+  const dest = stops[stops.length - 1], rest = stops.slice(0, -1), out = [];
+  let cur = here || map.getCenter().toArray();
+  while (rest.length) { let bi = 0, bd = 1e12; rest.forEach((p, i) => { const d = dist(cur, p.ll); if (d < bd) { bd = d; bi = i; } }); const p = rest.splice(bi, 1)[0]; out.push(p); cur = p.ll; }
+  stops = [...out, dest]; computeRoute(false);
+}
+function bestInsert(ll) {
+  const pts = [here || map.getCenter().toArray(), ...stops.map(p => p.ll)];
+  let bi = stops.length - 1, bc = 1e12;
+  for (let i = 0; i < stops.length; i++) { const c = dist(pts[i], ll) + dist(ll, pts[i + 1]) - dist(pts[i], pts[i + 1]); if (c < bc) { bc = c; bi = i; } }
+  return bi;
+}
 function addStop(s, at) {
   if (stops.some(p => p.id === s.id)) return;
   // 道の途中の場所は、道にそって近い順に入れる。地図から足したときは行き先の手前に入れる
-  let pos = stops.length - 1;
+  let pos = bestInsert(stopOf(s).ll);
   if (at != null && route) { const cum = alongIdx(route.line); const atOf = p => { let b = 1e9, a = 0; route.line.forEach((q, i) => { const d = dist(p.ll, q); if (d < b) { b = d; a = cum[i]; } }); return a; }; pos = stops.findIndex(p => atOf(p) > at); if (pos < 0) pos = stops.length - 1; }
   stops.splice(pos, 0, stopOf(s)); computeRoute(false);
 }
@@ -839,15 +876,16 @@ function showPick(s) {
   const sub = s.type === '坂' ? '坂' + (s.y ? '（' + s.y + '）' : '') : s.type === '神社' ? (s.j === '縄' ? '近くで縄文の跡が見つかっている神社' : '神社') : (s.kc ? s.kc[0] : eraLine(s));
   const inR = route && stops.some(p => p.id === s.id);
   $('pickP').innerHTML = `<div class="handle"></div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div><p class="ttl" style="margin:0;font-size:20px">${esc(nm(s))}</p><p class="small" style="margin:4px 0 0">${esc(sub)}</p></div>${d != null ? `<span class="dist">${fmtM(d)}</span>` : ''}</div>
-  ${route ? `<div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button>${inR ? '' : '<button type="button" class="btn sec" id="pkVia">経由地に足す</button>'}</div><button type="button" class="btn" id="pkGo">行き先をここに変える</button>`
+  ${route ? `<div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button>${inR ? '' : '<button type="button" class="btn sec" id="pkVia">経由地に足す</button>'}</div><button type="button" class="btn" id="pkGo">行き先をここに変える</button>${stops.length > 1 ? '<button type="button" class="btn sec" id="pkOnly" style="padding:8px">寄り道をやめて、ここだけに行く</button>' : ''}`
     : `<div class="btns2"><button type="button" class="btn sec" id="pkMore">くわしく</button><button type="button" class="btn" id="pkGo">ここへ行く</button></div>`}`;
   $('pkMore').onclick = () => openDetail(s.id);
+  if ($('pkOnly')) $('pkOnly').onclick = () => { hidePick(); stops = [stopOf(s)]; computeRoute(true); };
   if ($('pkVia')) $('pkVia').onclick = () => { hidePick(); addStop(s, null); };
   $('pkGo').onclick = () => { hidePick(); if (route) { stops = stops.filter(p => p.id !== s.id); stops[stops.length ? stops.length - 1 : 0] = stopOf(s); computeRoute(true); } else { stops = [stopOf(s)]; computeRoute(true); } };
   document.body.classList.add('picking'); placeLoc();
 }
 function hidePick() { if (!document.body.classList.contains('picking')) return; document.body.classList.remove('picking'); placeLoc(); }
-function clearRoute() { route = null; stops = []; stopMks.forEach(m => m.remove()); stopMks = []; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
+function clearRoute() { route = null; stops = []; done = []; prevTotal = null; $('routeP').classList.remove('min', 'busy'); stopMks.forEach(m => m.remove()); stopMks = []; destMk && destMk.remove(); map.getSource('route') && map.getSource('route').setData({type: 'FeatureCollection', features: []}); document.body.classList.remove('routing'); lastTouch = 0; if (here) map.easeTo({center: here, duration: 500}); placeLoc(); }
 onStyle(() => {
   map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9}});
