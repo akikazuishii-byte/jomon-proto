@@ -907,7 +907,7 @@ function addStop(s, at) {
   stops.splice(pos, 0, stopOf(s)); computeRoute(false);
 }
 // ---- あなたはどう思う？ みんなの答え（Googleスプレッドシート＋Apps Script） ----
-const VOTE_URL = '';
+const VOTE_URL = 'https://script.google.com/macros/s/AKfycbzkHjKcYt8eApTwxaYWaj1aqnpaRaHh29HgJRd1-dk3pd6X_4kevOznB9ZMRMDnrubD/exec';
 const toiC = {};
 if (!st.uid) { st.uid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); save(); }
 function toiLocal(q, prev, now) { const c = toiC[q]; if (!c) return; if (prev != null && c[prev] > 0) c[prev]--; c[now] = (c[now] || 0) + 1; }
